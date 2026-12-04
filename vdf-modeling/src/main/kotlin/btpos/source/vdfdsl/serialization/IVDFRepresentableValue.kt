@@ -4,6 +4,7 @@ import btpos.source.vdfdsl.backing.VDFKeyValue
 import btpos.source.vdfdsl.backing.VDFObject
 import btpos.source.vdfdsl.backing.VDFPrimitive
 import btpos.source.vdfdsl.backing.VDFSubtree
+import btpos.source.vdfdsl.backing.VDFValue
 import kotlin.jvm.java
 
 /**
@@ -23,7 +24,7 @@ fun interface IVDFRepresentableValue : IVDFRepresentable {
 	 * @param key The key this value should be given.
 	 * @return A function that adds this value, with the corresponding key, to a subtree, allowing full traversal of the tree. (see [IVDFRepresentableKeyValue._serializeInto])
 	 */
-	fun _toKeyValueRepresentable(key: VDFPrimitive): IVDFRepresentableKeyValue
+	fun _toKeyValueRepresentable(key: VDFPrimitive, conditional: String?): IVDFRepresentableKeyValue
 	
 	companion object {
 		/**
@@ -38,20 +39,22 @@ fun interface IVDFRepresentableValue : IVDFRepresentable {
 		 * - [IVDFRepresentableValue]
 		 * - [VDFObject]
 		 */
-		fun serializeDynamic(key: VDFPrimitive, value: Any): IVDFRepresentableKeyValue {
+		fun serializeDynamic(key: VDFPrimitive, value: Any, conditional: String? = null): IVDFRepresentableKeyValue {
 			return when (value) {
-				is VDFObject -> VDFKeyValue(key, value)
+				is VDFValue -> VDFKeyValue(key, value, conditional)
 				is IVDFRepresentable -> when (value) {
-					is IVDFRepresentableValue -> value._toKeyValueRepresentable(key)
+					is IVDFRepresentableValue -> value._toKeyValueRepresentable(key, conditional)
 					is IVDFRepresentableKeyValue -> throw IllegalArgumentException("Error serializing dynamic keyvalue with '$key': Cannot give keyvalue '$value' a key as it has one already.")
 				}
 				else -> {
 					val primitive = VDFPrimitive.tryCreatePrimitive(value)
 					                ?: throw IllegalArgumentException("'$value' must be a String, Number, Boolean, VDFObject, or IVDFRepresentableValue to be dynamically serialized.")
-					VDFKeyValue(key, primitive)
+					VDFKeyValue(key, primitive, conditional)
 				}
 			}
 		}
+		
+		fun serializeDynamic(value: Any): IVDFRepresentableValue = IVDFRepresentableValue { key, cond -> serializeDynamic(key, value, cond) }
 		
 		fun isValueRepresentable(cls: Class<*>): Boolean {
 			return IVDFRepresentableValue::class.java.isAssignableFrom(cls)
@@ -65,12 +68,12 @@ fun interface IVDFRepresentableValue : IVDFRepresentable {
 	}
 }
 
-interface IVDFRepresentableValue_Subtree : IVDFRepresentableValue {
+fun interface IVDFRepresentableValue_Subtree : IVDFRepresentableValue {
 	fun _vdfRepr(parent: VDFSubtree): VDFSubtree
 	
-	override fun _toKeyValueRepresentable(key: VDFPrimitive): IVDFRepresentableKeyValue {
-		return { parent ->
-			parent += VDFKeyValue(key, _vdfRepr(parent))
+	override fun _toKeyValueRepresentable(key: VDFPrimitive, conditional: String?): IVDFRepresentableKeyValue {
+		return { parent, forcedConditional ->
+			parent += VDFKeyValue(key, _vdfRepr(parent), forcedConditional ?: conditional)
 		}
 	}
 }
@@ -91,8 +94,12 @@ interface IVDFRepresentableValue_Trivial : IVDFRepresentableValue {
 	 */
 	val _vdfRepr: VDFPrimitive
 	
-	override fun _toKeyValueRepresentable(key: VDFPrimitive): IVDFRepresentableKeyValue {
-		return { it += VDFKeyValue(key, _vdfRepr) }
+	override fun _toKeyValueRepresentable(key: VDFPrimitive, conditional: String?): IVDFRepresentableKeyValue {
+		return { it, forcedCond -> it += VDFKeyValue(key, _vdfRepr, forcedCond ?: conditional) }
 	}
 }
 
+fun IVDFRepresentableValue_Trivial(repr: () -> VDFPrimitive) = object : IVDFRepresentableValue_Trivial {
+	override val _vdfRepr: VDFPrimitive
+		get() = repr()
+}

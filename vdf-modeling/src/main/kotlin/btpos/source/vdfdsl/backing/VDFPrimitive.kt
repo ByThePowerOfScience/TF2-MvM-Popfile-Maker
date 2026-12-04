@@ -2,8 +2,7 @@ package btpos.source.vdfdsl.backing
 
 import btpos.source.vdfdsl.serialization.IVDFRepresentableValue_Trivial
 
-@ExposedCopyVisibility
-data class VDFPrimitive private constructor(val stringValue: String) : VDFObject(), IVDFRepresentableValue_Trivial {
+class VDFPrimitive private constructor(val stringValue: String) : VDFValue(), IVDFRepresentableValue_Trivial {
 	constructor(i: Int) : this(i.toString())
 	
 	constructor(i: Float) : this(i.toString())
@@ -16,7 +15,45 @@ data class VDFPrimitive private constructor(val stringValue: String) : VDFObject
 		}
 	}
 	
+	override fun <DATA, RET> accept(visitor: VDFVisitor<DATA, RET>, data: DATA): RET {
+		return visitor.visitPrimitive(this, data)
+	}
+	
+	override fun <DATA> acceptChildren(visitor: VDFVisitor<DATA, *>, data: DATA) {}
+	
+	override fun deepCopy(parent: VDFSubtree?) = this
+	
+	override fun equals(other: Any?): Boolean {
+		if (this === other) return true
+		if (other !is VDFPrimitive) return false
+		
+		return stringValue.equals(other.stringValue, ignoreCase = true)
+	}
+	
+	fun equals(other: VDFPrimitive, caseSensitive: Boolean = false): Boolean {
+		return this === other || stringValue.equals(other.stringValue, !caseSensitive)
+	}
+	
+	private val hashcode by lazy {
+		stringValue.lowercase().hashCode()
+	}
+	
+	override fun hashCode(): Int {
+		return hashcode
+	}
+	
+	override fun toString(): String {
+		return "VDFPrimitive($stringValue)"
+	}
+	
+	override val _vdfRepr: VDFPrimitive
+		get() = this
+	
 	companion object {
+		fun notInterned(value: String): VDFPrimitive {
+			return VDFPrimitive(stringValue = value)
+		}
+		
 		@Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "RemoveRedundantQualifierName") // Int::class.java => int.class instead of Integer.class
 		private val PRIMITIVE_SERIALIZERS = mapOf<Class<*>, (Any) -> VDFPrimitive>(
 			java.lang.String::class.java to { VDFPrimitive(s=it as String) },
@@ -42,12 +79,21 @@ data class VDFPrimitive private constructor(val stringValue: String) : VDFObject
 		}
 		
 		
-		val TRUE = VDFPrimitive(s="1")
-		val FALSE = VDFPrimitive(s="0")
+		val EMPTY = VDFPrimitive(s="")
 		
-	    operator fun invoke(bool: Boolean): VDFPrimitive {
-	        return if (bool) TRUE else FALSE
-	    }
+		val ZERO = VDFPrimitive(s="0")
+		val ONE = VDFPrimitive(s="1")
+		val TWO = VDFPrimitive(s="2")
+		val THREE = VDFPrimitive(s="3")
+		val FOUR = VDFPrimitive(s="4")
+		
+		val TRUE get() = ONE
+		val FALSE get() = ZERO
+		
+		
+		operator fun invoke(bool: Boolean): VDFPrimitive {
+			return if (bool) TRUE else FALSE
+		}
 		
 		operator fun invoke(s: String): VDFPrimitive {
 			return VDFPrimitive(stringValue = s.intern())
@@ -61,6 +107,7 @@ data class VDFPrimitive private constructor(val stringValue: String) : VDFObject
 		}
 		
 		operator fun invoke(o: Any) = when (o) {
+			is VDFPrimitive -> o
 			is String -> VDFPrimitive(s=o)
 			is Number -> VDFPrimitive(o)
 			is Boolean -> VDFPrimitive(bool=o)
@@ -77,12 +124,9 @@ data class VDFPrimitive private constructor(val stringValue: String) : VDFObject
 			}
 		}
 	}
-	
-	override val _vdfRepr: VDFPrimitive
-		get() = this
 }
 
-val VDFPrimitive.intValue get() = this.stringValue.toInt()
+val VDFPrimitive.intValue get() = this.stringValue.toIntOrNull()
 
-val VDFPrimitive.floatValue get() = this.stringValue.toFloat()
+val VDFPrimitive.floatValue get() = this.stringValue.toFloatOrNull()
 

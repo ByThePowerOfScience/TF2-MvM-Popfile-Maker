@@ -3,8 +3,10 @@
 package btpos.source.vdfdsl.vdfparser
 
 import btpos.source.vdfdsl.backing.VDFKeyValue
+import btpos.source.vdfdsl.backing.VDFObject
 import btpos.source.vdfdsl.backing.VDFPrimitive
 import btpos.source.vdfdsl.backing.VDFSubtree
+import btpos.source.vdfdsl.backing.VDFVisitor
 import btpos.source.vdfdsl.vdfparser.antlr.VDFBaseVisitor
 import btpos.source.vdfdsl.vdfparser.antlr.VDFLexer
 import btpos.source.vdfdsl.vdfparser.antlr.VDFParser
@@ -230,10 +232,11 @@ object ParseVDF {
 	
 	object VDFVisitor_Data : VDFBaseVisitor<VDFSubtree>() {
 		override fun visitRoot(ctx: VDFParser.RootContext): VDFSubtree {
-			val lineVis = LineVisitor(null)
-			val items = ctx.lines.mapNotNull { it.accept(lineVis) }
+			val rootSubtree = VDFSubtree(null)
+			val lineVis = LineVisitor(rootSubtree)
+			ctx.lines.mapNotNullTo(rootSubtree.entries) { it.accept(lineVis) }
 			
-			return VDFSubtree(null, items.toMutableList())
+			return rootSubtree
 		}
 		
 		
@@ -253,11 +256,11 @@ object ParseVDF {
 		
 		class KeyValueVisitor(val parent: VDFSubtree?) : VDFBaseVisitor<VDFKeyValue>() {
 			override fun visitKeyvalue_strings(ctx: VDFParser.Keyvalue_stringsContext): VDFKeyValue {
-				return VDFKeyValue(VDFPrimitive(ctx.key.accept(KeyableVisitor)), VDFPrimitive(ctx.value.accept(KeyableVisitor)))
+				return VDFKeyValue(VDFPrimitive(ctx.key.accept(KeyableVisitor)), VDFPrimitive(ctx.value.accept(KeyableVisitor)), ctx.CONDITIONAL()?.text)
 			}
 			
 			override fun visitKeyvalue_table(ctx: VDFParser.Keyvalue_tableContext): VDFKeyValue {
-				return VDFKeyValue(VDFPrimitive(ctx.key.accept(KeyableVisitor)), ctx.table().accept(TableVisitor(parent)))
+				return VDFKeyValue(VDFPrimitive(ctx.key.accept(KeyableVisitor)), ctx.table().accept(TableVisitor(parent)), ctx.CONDITIONAL()?.text)
 			}
 		}
 	}

@@ -1,14 +1,14 @@
 package btpos.source.vdfdsl.types.populators
 
+import btpos.source.vdfdsl.codegen.CodegenProvider
+import btpos.source.vdfdsl.codegen.StructSubclassNavigator
 import btpos.source.vdfdsl.modeling.AbstractVDFStruct
 import btpos.source.vdfdsl.modeling.ExtensibleSubtreeImpl
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.selfNamed
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree_VDFRepresentable
 import btpos.source.vdfdsl.tf2.PopFileDSL
-import btpos.source.vdfdsl.types.PopulationManager
 import btpos.source.vdfdsl.types.spawners.AbstractSpawner
-import btpos.source.vdfdsl.utils.ReadOnlyConstant
-import kotlin.collections.plus
+import btpos.source.vdfdsl.util.ReadOnlyConstant
 import kotlin.properties.PropertyDelegateProvider
 import kotlin.properties.ReadOnlyProperty
 
@@ -17,21 +17,31 @@ import kotlin.properties.ReadOnlyProperty
  */
 @PopFileDSL
 abstract class AbstractPopulator(_subtree: IExtensibleSubtree_VDFRepresentable = ExtensibleSubtreeImpl()) : AbstractVDFStruct(_subtree) {
-	companion object;
-	
-	
 	/**
 	 * The spawner used for this populator.
 	 *
 	 * @see AbstractSpawner
 	 */
-	var spawner: AbstractSpawner? by selfNamed()
+	val spawner by selfNamed<AbstractSpawner>()
 	
 	abstract override fun copy(): AbstractPopulator
 	
 	operator fun AbstractSpawner.unaryPlus() {
 		this@AbstractPopulator.spawner = this@unaryPlus.copy()
 	}
+	
+	companion object {
+		val NAV = CodegenProvider {
+			StructSubclassNavigator(
+				"Mission" to MissionPopulator.CODEGEN,
+				"PeriodicSpawn" to PeriodicSpawnPopulator.CODEGEN,
+				"RandomPlacement" to RandomPlacementPopulator.CODEGEN,
+				"Wave" to WavePopulator.CODEGEN,
+				"WaveSpawn" to WaveSpawnPopulator.CODEGEN
+			)
+		}
+	}
+	
 }
 
 @MustUseReturnValues

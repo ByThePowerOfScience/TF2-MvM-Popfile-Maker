@@ -1,50 +1,43 @@
 package btpos.source.vdfdsl.types.populators
 
+import btpos.misc.kt.codegen.KtExpression
+import btpos.misc.kt.codegen.expressions.KtFunctionCall
+import btpos.misc.kt.codegen.identifiers.KtName
 import btpos.source.vdfdsl.backing.VDFPrimitive
+import btpos.source.vdfdsl.backing.asString
+import btpos.source.vdfdsl.codegen.Codegen
+import btpos.source.vdfdsl.codegen.CodegenProvider
+import btpos.source.vdfdsl.codegen.ConstantsDecoder
+import btpos.source.vdfdsl.codegen.ValueDecoder
+import btpos.source.vdfdsl.codegen.map
+import btpos.source.vdfdsl.codegen.orElse
 import btpos.source.vdfdsl.modeling.ExtensibleSubtreeImpl
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.addField
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Serializers.getField
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Serializers.map
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Serializers.notNull
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree_VDFRepresentable
 import btpos.source.vdfdsl.serialization.IVDFRepresentableValue_Trivial
 import btpos.source.vdfdsl.tf2.templates.PopFileTemplate
 import btpos.source.vdfdsl.types.specifics.OutputAction
+import kotlin.to
 
 class WaveSpawnPopulator(_subtree: IExtensibleSubtree_VDFRepresentable = ExtensibleSubtreeImpl()) : AbstractPopulator(_subtree) {
 	override val _structIdentifier: String
 		get() = "WaveSpawn"
 	
-	class Support(val name: String) : IVDFRepresentableValue_Trivial {
-		override val _vdfRepr get() = VDFPrimitive(name)
-		
-		companion object {
-			/**
-			 * When set, enables support bots, respecting the maximum number of bots set by [WaveSpawner.totalCount][totalCount].
-			 */
-			val LIMITED = Support("Limited")
-			
-			/**
-			 * When set, enables support bots, **ignoring** the maximum number of bots set by [WaveSpawner.totalCount][totalCount].
-			 */
-			val IGNORED = Support("Ignored")
-			
-			/**
-			 * When set, this WaveSpawn defines support bots that will continue spawning throughout the wave.
-			 */
-			val INFINITE = Support("1")
-		}
-	}
-	
 	override fun copy() = WaveSpawnPopulator(this.copyInternal())
 	
-	var template: PopFileTemplate? by addField("Template")
+	val template by addField<PopFileTemplate>("Template")
 	
-	var where: String? by addField("Where")
+	val where by addField<String>("Where")
 	
-	var totalCount: Int? by addField("TotalCount")
+	val totalCount by addField<Int>("TotalCount")
 	
-	var maxActive: Int? by addField("MaxActive")
+	val maxActive by addField<Int>("MaxActive")
 	
-	var spawnCount: Int? by addField("SpawnCount")
+	val spawnCount by addField<Int>("SpawnCount")
 	
 	/**
 	 * How many seconds after its spawning condition is fulfilled (if unspecified, that's the start of the wave) that these bots should start spawning.
@@ -52,53 +45,85 @@ class WaveSpawnPopulator(_subtree: IExtensibleSubtree_VDFRepresentable = Extensi
 	 * @see waitForAllSpawned
 	 * @see waitForAllDead
 	 */
-	var waitBeforeStarting: Number? by addField("WaitBeforeStarting")
+	val waitBeforeStarting by addField<Number>("WaitBeforeStarting")
 	
-	var waitBetweenSpawns: Number? by addField("WaitBetweenSpawns")
+	val waitBetweenSpawns by addField<Number>("WaitBetweenSpawns")
 	
-	var waitBetweenSpawnsAfterDeath: Number? by addField("WaitBetweenSpawnsAfterDeath")
+	val waitBetweenSpawnsAfterDeath by addField<Number>("WaitBetweenSpawnsAfterDeath")
 	
-	var startWaveWarningSound: String? by addField("StartWaveWarningSound")
+	val startWaveWarningSound by addField<String>("StartWaveWarningSound")
 	
-	var startWaveOutput: OutputAction? by addField("StartWaveOutput")
+	val startWaveOutput by addField<OutputAction>("StartWaveOutput")
 	
-	final inline fun startWaveOutput(configure: OutputAction.() -> Unit) {
-		startWaveOutput = OutputAction().apply(configure)
-	}
+	val firstSpawnWarningSound by addField<String>("FirstSpawnWarningSound")
 	
-	var firstSpawnWarningSound: String? by addField("FirstSpawnWarningSound")
+	val firstSpawnOutput by addField<OutputAction>("FirstSpawnOutput")
 	
-	var firstSpawnOutput: OutputAction? by addField("FirstSpawnOutput")
+	val lastSpawnWarningSound by addField<String>("LastSpawnWarningSound")
 	
-	final inline fun firstSpawnOutput(configure: OutputAction.() -> Unit) {
-		firstSpawnOutput = OutputAction().apply(configure)
-	}
+	val lastSpawnOutput by addField<OutputAction>("LastSpawnOutput")
 	
-	var lastSpawnWarningSound: String? by addField("LastSpawnWarningSound")
+	val doneWarningSound by addField<String>("DoneWarningSound")
 	
-	var lastSpawnOutput: OutputAction? by addField("LastSpawnOutput")
+	val doneOutput by addField<OutputAction>("DoneOutput")
 	
-	var doneWarningSound: String? by addField("DoneWarningSound")
+	val totalCurrency by addField<Int>("TotalCurrency")
 	
-	var doneOutput: OutputAction? by addField("DoneOutput")
+	val name by addField<String>("Name")
 	
-	final inline fun doneOutput(configure: OutputAction.() -> Unit) {
-		doneOutput = OutputAction().apply(configure)
-	}
+	val waitForAllSpawned by addField<WaveSpawnPopulator>("WaitForAllSpawned", serializer = getField(WaveSpawnPopulator::name))
 	
-	var totalCurrency: Int? by addField("TotalCurrency")
+	val waitForAllDead by addField<WaveSpawnPopulator>("WaitForAllDead", serializer = getField(WaveSpawnPopulator::name))
 	
-	var name: String? by addField("Name")
+	val randomSpawn by addField<Boolean>("RandomSpawn")
 	
-	var waitForAllSpawned: WaveSpawnPopulator? by addField("WaitForAllSpawned", serializer = notNull(WaveSpawnPopulator::name))
-	
-	var waitForAllDead: WaveSpawnPopulator? by addField("WaitForAllDead", serializer = notNull(WaveSpawnPopulator::name))
-	
-	var randomSpawn: Boolean? by addField("RandomSpawn")
 	/**
 	 * { enables support; "Limited" => TotalCount enforced, else => TotalCount ignored }
 	 */
-	var support: Support? by addField("Support")
+	val support by addField<Support>("Support")
+	
+	
+	companion object {
+		val CODEGEN = IExtensibleSubtree.Codegen.registerCodegen<WaveSpawnPopulator>(customFieldDecoders = {
+			val todo = CodegenProvider {
+				ValueDecoder<KtExpression> { value, _ ->
+					if (value.asString == null)
+						null
+					else
+						listOf(KtFunctionCall(KtName("TODO"), mutableListOf(Codegen.string("Reference the WaveSpawn '${value.asString}' variable here."))))
+				}
+			}
+			mapOf(
+				WaveSpawnPopulator::waitForAllDead.name to todo,
+				WaveSpawnPopulator::waitForAllSpawned.name to todo,
+			)
+		}) {
+			Codegen.basicBlockScope(::WaveSpawn, mapOf(WaveSpawnPopulator::name.name to "name"))
+		}
+	}
+	
+	open class Support(val name: String) : IVDFRepresentableValue_Trivial {
+		override val _vdfRepr = VDFPrimitive(name)
+		
+		companion object {
+			/**
+			 * When set, enables support bots, respecting the maximum number of bots set by [WaveSpawner.totalCount][totalCount].
+			 */
+			@JvmField val LIMITED = Support("Limited")
+			
+			/**
+			 * When set, enables support bots, **ignoring** the maximum number of bots set by [WaveSpawner.totalCount][totalCount].
+			 */
+			@JvmField val IGNORED = Support("Ignored")
+			
+			/**
+			 * When set, this WaveSpawn defines support bots that will continue spawning throughout the wave.
+			 */
+			@JvmField val INFINITE = Support("1")
+			
+			val CODEGEN = ConstantsDecoder<Support>()
+		}
+	}
 }
 
 inline fun WaveSpawn(name: String? = null, configure: WaveSpawnPopulator.() -> Unit) = WaveSpawnPopulator().apply { name?.let { this.name = it } }.apply(configure)

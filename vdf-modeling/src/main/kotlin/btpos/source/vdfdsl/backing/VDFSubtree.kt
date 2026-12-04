@@ -5,9 +5,7 @@ import btpos.source.vdfdsl.serialization.IVDFRepresentableValue_Subtree
 /**
  * A list of keyvalues, wrapped in braces when serialized.
  */
-open class VDFSubtree(val parent: VDFSubtree?, val entries: MutableList<VDFKeyValue> = mutableListOf()) : VDFObject(), IVDFRepresentableValue_Subtree, MutableList<VDFKeyValue> by entries {
-	constructor(parent: VDFSubtree?, entries: Collection<VDFKeyValue>) : this(parent, entries.toMutableList())
-	
+open class VDFSubtree(val parent: VDFSubtree?, val entries: MutableCollection<VDFKeyValue> = mutableListOf()) : VDFValue(), IVDFRepresentableValue_Subtree, MutableCollection<VDFKeyValue> by entries {
 	fun withEntry(entry: VDFKeyValue) = this.apply {
 		entries += entry
 	}
@@ -41,30 +39,61 @@ open class VDFSubtree(val parent: VDFSubtree?, val entries: MutableList<VDFKeyVa
 			writer.writeLine(indent).append('}')
 	}
 	
+	override fun <DATA, RET> accept(visitor: VDFVisitor<DATA, RET>, data: DATA): RET {
+		return visitor.visitSubtree(this, data)
+	}
+	
+	override fun <DATA> acceptChildren(visitor: VDFVisitor<DATA, *>, data: DATA) {
+		entries.forEach {
+			it.accept(visitor, data)
+		}
+	}
+	
+	override fun deepCopy(parent: VDFSubtree?) = VDFSubtree(parent ?: this.parent, ArrayList(this.entries.size)).also { newSubtree ->
+		for (entry in this.entries) {
+			newSubtree.entries += entry.deepCopy(newSubtree)
+		}
+	}
+	
 	override fun toString(): String {
 		return "VDFSubtree[entries=$entries]"
 	}
+	
+	companion object {
+	    operator fun invoke(parent: VDFSubtree?, entries: Collection<VDFKeyValue>) = VDFSubtree(parent, entries.toMutableList())
+	}
 }
 
-operator fun VDFSubtree.get(index: String) = getSingle(index)
+operator fun VDFSubtree.get(index: String) = get(VDFPrimitive.notInterned(index))
 
-fun VDFSubtree.getSingle(index: String): VDFObject? {
-	return this.entries.filter { it.key.stringValue == index }.ifEmpty {
+operator fun VDFSubtree.get(index: VDFPrimitive) = getSingle(index)
+
+
+fun VDFSubtree.getSingle(index: String) = getSingle(VDFPrimitive.notInterned(index))
+fun VDFSubtree.getSingle(index: VDFPrimitive): VDFObject? {
+	return this.entries.filter { it.key == index }.ifEmpty {
 		return null;
 	}.single().value
 }
 
-fun VDFSubtree.getAll(index: String): List<VDFObject> {
-	return this.entries.asSequence().filter { it.key.stringValue == index }.map { it.value }.toList()
+fun VDFSubtree.getAll(index: String) = getAll(VDFPrimitive.notInterned(index))
+fun VDFSubtree.getAll(index: VDFPrimitive): List<VDFObject> {
+	return this.entries.asSequence().filter { it.key == index }.map { it.value }.toList()
 }
 
-fun VDFSubtree.getSubtree(index: String): VDFSubtree? {
+fun VDFSubtree.getSubtree(index: String) = getSubtree(VDFPrimitive.notInterned(index))
+fun VDFSubtree.getSubtree(index: VDFPrimitive): VDFSubtree? {
 	return this.getSingle(index) as? VDFSubtree
 }
 
-fun VDFSubtree.getString(index: String): String? {
-	return (this.getSingle(index) as? VDFPrimitive)?.stringValue
+fun VDFSubtree.getPrimitive(index: String) = getPrimitive(VDFPrimitive.notInterned(index))
+fun VDFSubtree.getPrimitive(index: VDFPrimitive): VDFPrimitive? {
+	return (this.getSingle(index) as? VDFPrimitive)
 }
+
+fun VDFSubtree.getString(index: String) = getString(VDFPrimitive.notInterned(index))
+fun VDFSubtree.getString(index: VDFPrimitive) = getPrimitive(index)?.stringValue
+
 
 fun VDFSubtree.toMap(): Map<String, VDFObject> {
 	val map = this.associate { it.key.stringValue to it.value }
@@ -88,3 +117,6 @@ fun VDFSubtree.getRoot(): VDFSubtree {
 	}
 	return curr;
 }
+
+
+fun VDFSubtree.addSubtree(identifier: VDFPrimitive, conditional: String? = null) = VDFSubtree(this).also { this.add(VDFKeyValue(identifier, it, conditional)) }

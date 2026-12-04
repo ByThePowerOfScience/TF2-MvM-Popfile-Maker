@@ -4,8 +4,9 @@ import btpos.source.vdfdsl.backing.VDFPrimitive
 import btpos.source.vdfdsl.backing.VDFSubtree
 import btpos.source.vdfdsl.backing.getString
 import btpos.source.vdfdsl.backing.toFormattedString
-import btpos.source.vdfdsl.modeling.invoke
+import btpos.source.vdfdsl.modeling.copy
 import btpos.source.vdfdsl.tf2.itemattributes.BuffItemAttributes
+import btpos.source.vdfdsl.tf2.itemattributes.impl.invoke
 import btpos.source.vdfdsl.tf2.items.weapons.Weapons
 import btpos.source.vdfdsl.tf2.templates.RobotGiantTemplates
 import btpos.source.vdfdsl.tf2.templates.RobotStandardTemplates
@@ -29,6 +30,14 @@ import btpos.source.vdfdsl.types.spawners.TFBotSpawner
 import btpos.source.vdfdsl.types.spawners.TankSpawner
 import btpos.source.vdfdsl.types.spawners.critBoosted
 import btpos.source.vdfdsl.types.spawners.addAttributesForExisting
+import btpos.source.vdfdsl.types.spawners.attributes
+import btpos.source.vdfdsl.types.spawners.behaviorModifiers
+import btpos.source.vdfdsl.types.spawners.characterAttributes
+import btpos.source.vdfdsl.types.spawners.items
+import btpos.source.vdfdsl.types.spawners.maxVisionRange
+import btpos.source.vdfdsl.types.spawners.skill
+import btpos.source.vdfdsl.types.spawners.tags
+import btpos.source.vdfdsl.types.spawners.weaponRestriction
 import btpos.source.vdfdsl.types.specifics.OutputAction
 import btpos.source.vdfdsl.utils.plus
 import btpos.source.vdfdsl.vdfparser.ParseVDF
@@ -37,6 +46,7 @@ import kotlin.io.path.Path
 import kotlin.io.path.inputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 
@@ -70,17 +80,17 @@ class mvm_coaltown_expert1 {
 			behaviorModifiers += BehaviorModifiers.Push
 		}
 	val PUSHING_SOLDIER_RIGHT
-		get() = PUSHING_SOLDIER_LEFT {
+		get() = PUSHING_SOLDIER_LEFT.copy().apply {
 			tags = listOf(tag_preferFlankRight)
 		}
 	
-	fun spyMission(startWave: Int, startCooldown: Int) = Mission {
+	fun spyMission(startWave: Int, startCooldown: Duration) = Mission {
 		objective = Objective.Spy
 		initialCooldown = startCooldown
 		where = "spawnbot_mission_spy"
 		beginAtWave = startWave
 		runForThisManyWaves = 1
-		cooldownTime = 30
+		cooldownTime = 30.seconds
 		desiredCount = 4
 		
 		+TFBot {
@@ -93,32 +103,35 @@ class mvm_coaltown_expert1 {
 	@Test
 	fun coaltownExpert1() {
 		val x = WaveSchedule {
-			startingCurrency = 400
-			respawnWaveTime = 7
-			canBotsAttackWhileInSpawnRoom = false
+			settingsGeneral {
+				startingCurrency = 400
+				canBotsAttackWhileInSpawnRoom = false
+			}
+			settingsRespawn.respawnWaveTime = 7
+			
 			
 			+Mission(1, 9) {
 				objective = Objective.DestroySentries
 				
-				initialCooldown = 5
+				initialCooldown = 5.seconds
 				where = basicSpawn
 				
-				cooldownTime = 20
+				cooldownTime = 20.seconds
 				
 				+TFBot(template = RobotGiantTemplates.SENTRY_BUSTER)
 			}
 			
-			+spyMission(1, 10)
-			+spyMission(2, 20)
-			+spyMission(4, 80).apply {
-				cooldownTime = 50
+			+spyMission(1, 10.seconds)
+			+spyMission(2, 20.seconds)
+			+spyMission(4, 80.seconds).apply {
+				cooldownTime = 50.seconds
 			}
 			
 			+Mission(1) {
 				objective = Objective.Sniper
-				initialCooldown = 75
+				initialCooldown = 75.seconds
 				where = "spawnbot_mission_sniper"
-				cooldownTime = 20
+				cooldownTime = 20.seconds
 				desiredCount = 4
 				
 				+TFBot("Sniper") {
@@ -130,8 +143,8 @@ class mvm_coaltown_expert1 {
 			+Mission(5) {
 				objective = Objective.Sniper
 				where = "spawnbot_mission_sniper"
-				initialCooldown = 30
-				cooldownTime = 20
+				initialCooldown = 30.seconds
+				cooldownTime = 20.seconds
 				desiredCount = 6
 				
 				+TFBot {
@@ -154,7 +167,7 @@ class mvm_coaltown_expert1 {
 			+wave7()
 		}
 		
-		val asSubtree = VDFSubtree(null).also { x._serializeInto(it) }
+		val asSubtree = VDFSubtree(null).also { x._serializeInto(it, null) }
 		
 		compareSubtreesUnordered(emptyList(), ParseVDF.parse(Path("mvm_coaltown_expert1.pop").inputStream()), asSubtree)
 	}
@@ -418,7 +431,7 @@ class mvm_coaltown_expert1 {
 				
 				support = Support.INFINITE
 				
-				+EASY_SCOUT {
+				+EASY_SCOUT.copy {
 					weaponRestriction = WeaponRestrictions.MeleeOnly
 					attributes += TFBotAttributes.AlwaysCrit
 				}
@@ -444,7 +457,7 @@ class mvm_coaltown_expert1 {
 			totalCount = 20
 			maxActive = 10
 			spawnCount = 10
-			waitBeforeStarting = wave03b.waitBeforeStarting!! + 8
+			waitBeforeStarting = wave03b.waitBeforeStarting.get()!! + 8
 			waitBetweenSpawns = 0
 			totalCurrency = 200
 			
@@ -456,7 +469,7 @@ class mvm_coaltown_expert1 {
 			totalCount = 3
 			maxActive = 3
 			spawnCount = 1
-			waitBeforeStarting = wave03c.waitBeforeStarting!! + 22
+			waitBeforeStarting = wave03c.waitBeforeStarting.get()!! + 22
 			waitBetweenSpawns = 25
 			totalCurrency = 100
 			
@@ -470,11 +483,11 @@ class mvm_coaltown_expert1 {
 	}
 	
 	val TFBotSpawner.fromRight
-		get() = this {
+		get() = this.copy {
 			tags += tag_preferFlankRight
 		}
 	val TFBotSpawner.fromLeft
-		get() = this {
+		get() = this.copy {
 			tags += tag_preferFlankLeft
 		}
 	
@@ -530,7 +543,7 @@ class mvm_coaltown_expert1 {
 		val wave04de by WaveSpawn_Multi(
 			WaveSpawn {
 				+Squad {
-					+heavy {
+					+heavy.copy {
 						tags += tag_specialmainright
 					}
 					+QUICKFIX_MEDIC
@@ -538,7 +551,7 @@ class mvm_coaltown_expert1 {
 			},
 			WaveSpawn {
 				+Squad {
-					+heavy {
+					+heavy.copy {
 						tags += tag_specialmainleft
 					}
 					+QUICKFIX_MEDIC
@@ -565,7 +578,7 @@ class mvm_coaltown_expert1 {
 			totalCurrency = 100
 			
 			+Squad {
-				+GIANT_HEAVY {
+				+GIANT_HEAVY.copy {
 					tags += tag_specialmainleft
 					behaviorModifiers += BehaviorModifiers.Push
 				}
@@ -585,7 +598,7 @@ class mvm_coaltown_expert1 {
 			totalCurrency = 100
 			
 			+Squad {
-				+GIANT_HEAVY {
+				+GIANT_HEAVY.copy {
 					tags += tag_specialmainright
 					behaviorModifiers += BehaviorModifiers.Push
 				}
@@ -760,7 +773,7 @@ fun wave7() = WaveBuilder {
 		totalCurrency = 300
 		
 		+Squad {
-			+EASY_SCOUT {
+			+EASY_SCOUT.copy {
 				skill = BotSkill.Hard
 			}
 			+QUICKFIX_MEDIC
@@ -774,8 +787,8 @@ fun wave7() = WaveBuilder {
 		}
 		val huntsmanSniper = TFBot(template = RobotStandardTemplates.Sniper.HUNTSMAN) {
 			addAttributesForExisting(Weapons.HUNTSMAN) {
-				damage.bonus.visible = 0.075f
-				fasterReloadRate = 0.4f
+				damage.multDmg.bonus = 0.075
+				fasterReloadRate = 0.4
 			}
 		}
 		
@@ -783,7 +796,7 @@ fun wave7() = WaveBuilder {
 			+Squad {
 				formationSize = 225
 				
-				addMultiple(3, heavy {
+				addMultiple(3, heavy.copy {
 					tags += tag_specialmainleft
 				})
 				
@@ -793,7 +806,7 @@ fun wave7() = WaveBuilder {
 		+WaveSpawn {
 			+Squad {
 				formationSize = 175
-				addMultiple(3, heavy {
+				addMultiple(3, heavy.copy {
 					tags += tag_specialmainright
 				})
 				addMultiple(3, huntsmanSniper)
@@ -824,7 +837,7 @@ fun wave7() = WaveBuilder {
 			items += Weapons.BUFF_BANNER
 			attributes += Attributes.SpawnWithFullCharge
 			characterAttributes {
-				BuffItemAttributes.increaseBuffDuration = 9.0f
+				BuffItemAttributes.buffItems.multBuffDuration = 9.0f
 			}
 		}
 	}
@@ -835,7 +848,7 @@ fun wave7() = WaveBuilder {
 		allAtOnce()
 		totalCurrency = 50
 		
-		+GIANT_HEAVY {
+		+GIANT_HEAVY.copy {
 			tags += tag
 			behaviorModifiers += BehaviorModifiers.Push
 		}

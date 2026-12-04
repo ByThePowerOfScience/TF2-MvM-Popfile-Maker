@@ -1,11 +1,13 @@
 package btpos.source.vdfdsl.types.spawners
 
+import btpos.source.vdfdsl.codegen.Codegen
 import btpos.source.vdfdsl.modeling.ExtensibleSubtreeImpl
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.selfNamedList
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree_VDFRepresentable
 
 class RandomChoiceSpawner(_subtree: IExtensibleSubtree_VDFRepresentable = ExtensibleSubtreeImpl()) : AbstractSpawner(_subtree) {
-	var spawners: List<AbstractSpawner> by selfNamedList()
+	val spawners by selfNamedList<AbstractSpawner>()
 	
 	override val _structIdentifier: String
 		get() = "RandomChoice"
@@ -14,5 +16,11 @@ class RandomChoiceSpawner(_subtree: IExtensibleSubtree_VDFRepresentable = Extens
 	
 	operator fun AbstractSpawner.unaryPlus() {
 		this@RandomChoiceSpawner.spawners += this@unaryPlus.copy()
+	}
+	
+	companion object {
+		
+		
+		val CODEGEN = IExtensibleSubtree.Codegen.registerCodegen<RandomChoiceSpawner>(factoryMethod = { Codegen.basicBlockScope(Spawners::RandomChoice) })
 	}
 }

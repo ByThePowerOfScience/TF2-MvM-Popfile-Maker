@@ -1,0 +1,29 @@
+package btpos.source.vdfdsl.tf2.rafmod.waveschedule
+
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.addField
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Serializers.durationInSeconds
+import btpos.source.vdfdsl.tf2.itemattributes.impl.IBlockScoped
+import btpos.source.vdfdsl.tf2.rafmod.RafmodConstants.SIGSEGV
+import btpos.source.vdfdsl.types.WaveSchedule
+import kotlin.time.Duration
+
+abstract class RafmodTeleporters : IBlockScoped {
+	companion object {
+		@PublishedApi @JvmField internal val INSTANCE = object : RafmodTeleporters() {}
+	}
+	
+	/**
+	 * How long uber should last for robots exiting an Engineer-bot's teleporter. (Default: 5 seconds)
+	 *
+	 * Example:
+	 * ```kotlin
+	 * botTeleportUberDuration = 2.seconds
+	 * ```
+	 */
+	val botTeleportUberDuration by addField<Duration>("BotTeleportUberDuration", conditional = SIGSEGV, serializer = durationInSeconds())
+	
+	/**
+	 * If true, robots can use players' teleporter entrances. (Default: true)
+	 */
+	val canBotsUsePlayerTeleporters by addField<Boolean>("BotsUsePlayerTeleporters", conditional = SIGSEGV)
+}

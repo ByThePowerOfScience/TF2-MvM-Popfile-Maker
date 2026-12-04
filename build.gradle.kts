@@ -1,9 +1,11 @@
+import org.gradle.kotlin.dsl.kotlin
+import org.gradle.kotlin.dsl.`maven-publish`
 import org.jetbrains.kotlin.gradle.utils.extendsFrom
 
 plugins {
 	id("general-convention")
 	kotlin("plugin.allopen") version libs.versions.kotlin
-//	alias(libs.plugins.shadow)
+	kotlin("plugin.assignment") version libs.versions.kotlin
 	`maven-publish`
 }
 
@@ -23,6 +25,7 @@ dependencies {
 	api("btpos.source.vdfdsl.vdf:vdf-modeling:${Constants.PROJECT_VERSION}")
 	api("btpos.source.vdfdsl.vdf:vdf-parser:${Constants.PROJECT_VERSION}")
 	api("btpos.source.vdfdsl.tf2:TF2Items:${Constants.PROJECT_VERSION}")
+	implementation(kotlin("reflect"))
 }
 /*
 
@@ -46,6 +49,10 @@ artifacts {
 allOpen {
 	annotation("btpos.source.vdfdsl.tf2.PopFileDSL")
 }
+
+assignment {
+	annotation("btpos.source.vdfdsl.util.SupportsCustomAssignment")
+}
 //
 //publishing {
 //	publications {
@@ -54,6 +61,10 @@ allOpen {
 //		}
 //	}
 //}
+
+assignment {
+	annotations("btpos.source.vdfdsl.SupportsCustomAssignment")
+}
 
 
 tasks.publishToMavenLocal {

@@ -1,6 +1,8 @@
 package btpos.source.vdfdsl.types.spawners
 
+import btpos.source.vdfdsl.codegen.Codegen
 import btpos.source.vdfdsl.modeling.ExtensibleSubtreeImpl
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.selfNamedList
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.addField
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree_VDFRepresentable
@@ -23,14 +25,14 @@ class SquadSpawner(_subtree: IExtensibleSubtree_VDFRepresentable = ExtensibleSub
 	}
 	
 	
-	var formationSize: Number? by addField("FormationSize")
+	val formationSize by addField<Number>("FormationSize")
 	
 	/**
 	 * Note: Squad.ShouldPreserveSquad is parsed correctly, but will cause a spurious error to show up in console; ignore the error
 	 */
-	var shouldPreserveSquad: Boolean? by addField("ShouldPreserveSquad")
+	val shouldPreserveSquad by addField<Boolean>("ShouldPreserveSquad")
 	
-	var spawners: List<AbstractSpawner> by selfNamedList()
+	val spawners by selfNamedList<AbstractSpawner>()
 	
 	/**
 	 * Add the same spawner multiple times.
@@ -46,5 +48,9 @@ class SquadSpawner(_subtree: IExtensibleSubtree_VDFRepresentable = ExtensibleSub
 	
 	operator fun Pair<AbstractSpawner, Int>.unaryPlus() {
 		addMultiple(second, first)
+	}
+	
+	companion object {
+		val CODEGEN = IExtensibleSubtree.Codegen.registerCodegen<SquadSpawner> { Codegen.basicBlockScope(Spawners::Squad) }
 	}
 }

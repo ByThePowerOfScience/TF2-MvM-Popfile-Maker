@@ -10,11 +10,16 @@ import btpos.source.vdfdsl.serialization.IVDFRepresentableKeyValue
  * Note: structs are represented as keyvalues with a [VDFSubtree] as a value,
  * as they only differ from the standard "name: value" format in that they name _themselves_.
  */
-data class VDFKeyValue(val key: VDFPrimitive, val value: VDFObject, val conditional: String? = null) : VDFObject(), IVDFRepresentableKeyValue {
-	constructor(key: String, value: String) : this(VDFPrimitive(key), VDFPrimitive(value))
+data class VDFKeyValue(val key: VDFPrimitive, val value: VDFValue, val conditional: String? = null) : VDFObject(), IVDFRepresentableKeyValue {
+	constructor(key: String, value: String, conditional: String? = null) : this(VDFPrimitive(key), VDFPrimitive(value), conditional)
 	
-	override fun _serializeInto(input: VDFSubtree) {
-		input += this
+	override fun _serializeInto(input: VDFSubtree, forcedConditional: String?) {
+		input += this.let {
+			if (forcedConditional != null) {
+				it.copy(conditional = forcedConditional)
+			} else
+				it
+		}
 	}
 	
 	override fun writeToVDF(writer: Appendable, indent: Int) {
@@ -36,16 +41,26 @@ data class VDFKeyValue(val key: VDFPrimitive, val value: VDFObject, val conditio
 		return "VDFKeyValue(key=$key, value=$value${conditional?.let{ ", conditional=$it" }.orEmpty()})"
 	}
 	
+	override fun <DATA, RET> accept(visitor: VDFVisitor<DATA, RET>, data: DATA): RET {
+		return visitor.visitKeyValue(this, data)
+	}
+	
+	override fun <DATA> acceptChildren(visitor: VDFVisitor<DATA, *>, data: DATA) {
+		this.key.accept(visitor, data)
+		this.value.accept(visitor, data)
+	}
+	
+	override fun deepCopy(parent: VDFSubtree?) = VDFKeyValue(key.deepCopy(parent), value.deepCopy(parent), conditional)
 	
 	companion object {
 		/**
 		 * Factory for easy "Only make the entry if the value is set"
 		 */
-		fun orNull(key: VDFPrimitive, value: VDFObject?): VDFKeyValue? {
+		fun orNull(key: VDFPrimitive, value: VDFValue?, conditional: String?): VDFKeyValue? {
 	        if (value == null)
 				return null
 			
-			return VDFKeyValue(key, value)
+			return VDFKeyValue(key, value, conditional)
 	    }
 	}
 }

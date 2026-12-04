@@ -1,6 +1,6 @@
 plugins {
 	id("general-convention")
-	id("clojure-convention")
+	id("assignment-convention")
 }
 
 group = "btpos.source.vdfdsl.vdf"
@@ -15,13 +15,7 @@ repositories {
 }
 
 dependencies {
-	testImplementation(kotlin("test"))
-}
-
-kotlin {
-	jvmToolchain(21)
-}
-
-tasks.test {
-	useJUnitPlatform()
+	implementation(kotlin("reflect"))
+	implementation(libs.kotlinpoet)
+	api("btpos.misc.kt.codegen:KotlinCodeGen:1.0-SNAPSHOT")
 }

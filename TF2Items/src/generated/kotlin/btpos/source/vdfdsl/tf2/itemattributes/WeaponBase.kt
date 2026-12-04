@@ -1,1733 +1,1741 @@
 package btpos.source.vdfdsl.tf2.itemattributes
 
 import btpos.source.vdfdsl.modeling.*
+import btpos.source.vdfdsl.serialization.*
 import btpos.source.vdfdsl.serialization.codecs.*
 import btpos.source.vdfdsl.tf2.itemattributes.impl.*
+import btpos.source.vdfdsl.tf2.tftypes.*
 import java.util.*
+import kotlin.time.Duration
 
-
-interface WeaponBaseAttributes : BaseCombatWeaponAttributes, IBlockScoped {
-	companion object : WeaponBaseAttributes
+interface WeaponBaseAttributes : IBlockScoped, BaseCombatWeaponAttributes {
+	companion object : IBlockScoped {
+		/**
+		 * In-Game: "This Weapon has a large melee range and deploys and holsters slower"
+		 * 
+		 * If true, make weapon deploy and holster 75% slower.
+		 */
+		val isASword: ItemAttributeNamed<Boolean> = ItemAttributeNamed("is_a_sword")
 	
-	/**
-	 * In-Game: "Ammo boxes collected also give Charge"
-	 *
-	 * 
-	 *
-	 * If true, and player has a demoman charge meter, add charge based on ammo pack size.
-	 */
-	context(attrs: IKeyValueMap)
-	var ammoPacksGiveDemoknightCharge: Boolean?
-		get() = attrs.getTyped("ammo gives charge", BinaryIntCodec)
-		set(value) = attrs.setNullable("ammo gives charge", value, BinaryIntCodec)
+		/**
+		 * In-Game: "Replaces the Sentry with a Mini-Sentry"
+		 * 
+		 * Determines the hand used in the model.
+		 */
+		val wrenchBuildsMinisentry: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mod wrench builds minisentry")
 	
-	/**
-	 * In-Game: "No ammo from dispensers when active"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var noPrimaryAmmoFromDispensersWhileActive: Boolean?
-		get() = attrs.getTyped("no primary ammo from dispensers while active", BinaryIntCodec)
-		set(value) = attrs.setNullable("no primary ammo from dispensers while active", value, BinaryIntCodec)
+		/**
+		 * Attributes related to afterburn.
+		 */
+		val afterburn: AfterburnAttributes = AfterburnAttributes()
 	
-	/**
-	 * In-Game: "No metal from dispensers when active."
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var noMetalFromDispensersWhileActive: Boolean?
-		get() = attrs.getTyped("no metal from dispensers while active", BinaryIntCodec)
-		set(value) = attrs.setNullable("no metal from dispensers while active", value, BinaryIntCodec)
+		/**
+		 * Attributes related to max ammo, clip-size, and resupply.
+		 */
+		val ammo: AmmoAttributes = AmmoAttributes()
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N% damage vs buildings"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% damage penalty vs buildings"
-	 *
-	 * 
-	 */
-	val dmgVsBuildings get() = BonusPenalty<Number, Number>("dmg bonus vs buildings", "dmg penalty vs buildings")
+		/**
+		 * Attributes related to moving, constructing, and interacting with the Engineer's buildings.
+		 */
+		val buildings: BuildingsAttributes = BuildingsAttributes()
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N% clip size"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- Visible:
-	 *
-	 * 		- In-Game: "N% clip size"
-	 *
-	 * 	- Hidden:
-	 *
-	 * 		- In-Game: "N% clip size"
-	 *
-	 * 
-	 */
-	val clipSize get() = BonusPenalty_PenaltyNested<Number, VisHidden<Number, Number>>("clip size bonus", VisHidden<Number, Number>("clip size penalty", "clip size penalty HIDDEN"))
+		/**
+		 * Attributes related to dealing or preventing critical hits and mini-crits.
+		 */
+		val crits: CritsAttributes = CritsAttributes()
 	
-	/**
-	 * In-Game: "+N% clip size"
-	 *
-	 * 
-	 *
-	 * Stacks with [clipSize].
-	 */
-	context(attrs: IKeyValueMap)
-	var clipSizeBonusUpgrade: Number?
-		get() = attrs.getTyped("clip size bonus upgrade")
-		set(value) = attrs.setNullable("clip size bonus upgrade", value)
+		/**
+		 * Multipliers governing the damage you deal to different targets.
+		 * 
+		 * For damage _taken_, see [resistance].
+		 */
+		val damage: DamageAttributes = DamageAttributes()
 	
-	/**
-	 * In-Game: "+N clip size"
-	 *
-	 * 
-	 *
-	 * MVM attribute that specifically handles rocket and grenade launchers.
-	 *
-	 * Note that [clipSize], [clipSizeBonusUpgrade], and [clipSizeUpgradeAtomic] all stack with one another.
-	 */
-	context(attrs: IKeyValueMap)
-	var clipSizeUpgradeAtomic: Int?
-		get() = attrs.getTyped("clip size upgrade atomic")
-		set(value) = attrs.setNullable("clip size upgrade atomic", value)
+		/**
+		 * Attributes governing the Demoknight's shield-charge.
+		 * 
+		 * Some of these attributes are hardcoded to only work on the Demoman. These are noted in their documentation.
+		 */
+		val demoCharge: DemoChargeAttributes = DemoChargeAttributes()
 	
-	/**
-	 * In-Game: "Clip size increased on kill"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var clipsizeIncreaseOnKill: Int?
-		get() = attrs.getTyped("clipsize increase on kill")
-		set(value) = attrs.setNullable("clipsize increase on kill", value)
+		/**
+		 * Attributes governing rate-of-fire.
+		 */
+		val firing: FiringAttributes = FiringAttributes()
 	
-	/**
-	 * In-Game: "Replaces the Sentry with a Mini-Sentry"
-	 *
-	 * 
-	 *
-	 * Determines the hand used in the model.
-	 */
-	context(attrs: IKeyValueMap)
-	var wrenchBuildsMinisentry: Boolean?
-		get() = attrs.getTyped("mod wrench builds minisentry", BinaryIntCodec)
-		set(value) = attrs.setNullable("mod wrench builds minisentry", value, BinaryIntCodec)
+		/**
+		 * Attributes related to the player's HP stat and healing players.
+		 */
+		val healthAndHealing: HealthAndHealingAttributes = HealthAndHealingAttributes()
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "N% faster weapon switch"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% longer weapon switch"
-	 *
-	 * 
-	 *
-	 * Checked on player.
-	 */
-	val deployTime get() = BonusPenalty<Number, Number>("deploy time decreased", "deploy time increased")
+		/**
+		 * Attributes governing how much you are pushed when hit by different push sources.
+		 */
+		val knockbackReceived: KnockbackReceivedAttributes = KnockbackReceivedAttributes()
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "This weapon deploys N% faster"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "This weapon deploys N% slower"
-	 *
-	 * 
-	 */
-	val singleWepDeployTime get() = BonusPenalty<Number, Number>("single wep deploy time decreased", "single wep deploy time increased")
+		/**
+		 * Attributes related to the scoreboard, killfeed, HuD, item descriptions, and interactions with the wider game-state. (including capture rate)
+		 */
+		val meta: MetaAttributes = MetaAttributes()
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "This weapon holsters N% faster"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "This weapon holsters N% slower"
-	 *
-	 * 
-	 */
-	val singleWepHolsterTime get() = BonusPenalty<Number, Number>("switch from wep deploy time decreased", "single wep holster time increased")
+		/**
+		 * Attributes related to rage and items that recharge on a meter/timer.
+		 */
+		val meter: MeterAttributes = MeterAttributes()
+	
+		/**
+		 * Attributes governing the player's move-speed, jump height, swimming, air-strafing capabilities, and all things mobility-related.
+		 */
+		val movement: MovementAttributes = MovementAttributes()
+	
+		/**
+		 * Attributes related to the collection and passive effects of "heads".
+		 * 
+		 * While originally made for the Eyelander, this stat is used by many other weapons that track players hit or killed: the Vita-Saw, the Bazaar Bargain, etc.
+		 * 
+		 * For "revenge crits", like the Frontier Justice, Manmelter, and Diamondback, see [revengeCrits].
+		 */
+		val heads: HeadsAttributes = HeadsAttributes()
+	
+		/**
+		 * Attributes governing what happens when you hit another player, such as applying conditions or debuffs.
+		 * 
+		 * @see onKill
+		 */
+		val onHit: OnHitAttributes = OnHitAttributes()
+	
+		/**
+		 * Attributes governing what happens when you kill another player, usually applying bonuses to yourself.
+		 * 
+		 * @see onHit
+		 */
+		val onKill: OnKillAttributes = OnKillAttributes()
+	
+		/**
+		 * All attributes governing what projectile or bullet this weapon can fire, and how that projectile or bullet acts once fired.
+		 * 
+		 * Each type of projectile also has a subcategory with every attribute it checks for on the gun that fired it.
+		 */
+		val projectiles: ProjectilesAttributes = ProjectilesAttributes()
+	
+		/**
+		 * Attributes governing either the time taken to reload a weapon's magazine or the cooldown time for weapons that draw directly from reserve ammo like the Sniper Rifle and Flare Gun.
+		 */
+		val reloading: ReloadingAttributes = ReloadingAttributes()
+	
+		/**
+		 * Attributes governing how much damage the player takes from various sources.  Also includes the passive and active effects of the Vaccinator on the user.
+		 * 
+		 * For outgoing damage, see [damage].
+		 */
+		val resistance: ResistanceAttributes = ResistanceAttributes()
+	
+		/**
+		 * Attributes governing the collection of "Revenge Crits", guaranteed criticals gained by fulfilling certain requirements.
+		 * 
+		 * It should be noted that for the most part, these attributes just state whether or not a weapon CAN gain revenge crits. Actually _using_ them is bound to the weapon type, not any attribute.
+		 * 
+		 * For the collection and usage of "heads", see [heads].
+		 */
+		val revengeCrits: RevengeCritsAttributes = RevengeCritsAttributes()
+	
+		/**
+		 * Attributes related to Mad Milk, Jarate, and Gas.
+		 * 
+		 * This will be empty for most weapons unless a mod adds something.  Notably, "explode on ignite" is available for all weapons.
+		 */
+		val statusEffects: StatusEffectsAttributes = StatusEffectsAttributes()
+	
+		/**
+		 * Attributes governing taunt speed and the effects of taunts.
+		 */
+		val taunting: TauntingAttributes = TauntingAttributes()
+	
+		/**
+		 * Attributes governing weapon deploy/holster speed, things that activate when a weapon is deployed, and whether a player can swap weapons at all.
+		 */
+		val swapWeapons: SwapWeaponsAttributes = SwapWeaponsAttributes()
+	
+		/**
+		 * Attributes governing what happens when this player is hit by an enemy.
+		 * 
+		 * For what happens when _this player_ hits an enemy, see [onHit] and [onKill].
+		 */
+		val whenHit: WhenHitAttributes = WhenHitAttributes()
+	
+		/**
+		 * Attributes governing ragdolls, gibs, and statues.
+		 */
+		val ragdolls: RagdollsAttributes = RagdollsAttributes()
+	
+		private val buffItems: BuffItemsAttributes = BuffItemsAttributes()
+	
+		private val cloak: CloakAttributes = CloakAttributes()
+	
+		/**
+		 * Attributes related to disguising.
+		 */
+		private val disguise: DisguiseAttributes = DisguiseAttributes()
+	
+		private val hud: HudAttributes = HudAttributes()
+	
+		private val spyOnly: SpyOnlyAttributes = SpyOnlyAttributes()
+	}
 	
 	/**
 	 * In-Game: "This Weapon has a large melee range and deploys and holsters slower"
-	 *
 	 * 
-	 *
 	 * If true, make weapon deploy and holster 75% slower.
 	 */
-	context(attrs: IKeyValueMap)
-	var isASword: Boolean?
-		get() = attrs.getTyped("is_a_sword", BinaryIntCodec)
-		set(value) = attrs.setNullable("is_a_sword", value, BinaryIntCodec)
+	val isASword: ItemAttributeNamed<Boolean> get() = WeaponBaseAttributes.isASword
 	
 	/**
-	 * In-Game: "While not being healed by a medic, your weapon switch time is N% longer"
-	 *
+	 * In-Game: "Replaces the Sentry with a Mini-Sentry"
 	 * 
-	 *
-	 * On player.
-	 *
-	 * Multiplier applied if NOT being healed by a medic.
+	 * Determines the hand used in the model.
 	 */
-	context(attrs: IKeyValueMap)
-	var medicHealedDeployTimePenalty: Number?
-		get() = attrs.getTyped("mod medic healed deploy time penalty")
-		set(value) = attrs.setNullable("mod medic healed deploy time penalty", value)
+	val wrenchBuildsMinisentry: ItemAttributeNamed<Boolean> get() = WeaponBaseAttributes.wrenchBuildsMinisentry
 	
 	/**
-	 * 
-	 *
-	 * Should force switch to this item on some condition.
-	 */
-	context(attrs: IKeyValueMap)
-	var forceWeaponSwitch: Boolean?
-		get() = attrs.getTyped("force weapon switch", BinaryIntCodec)
-		set(value) = attrs.setNullable("force weapon switch", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "When weapon is active:"
-	 *
-	 * 
-	 *
-	 * If true, only applies attributes when weapon is active, and unapplies them when switching off.
-	 *
-	 * This also means you can't have "only active when holding weapon" and "always active" attributes on the same weapon (excluding the specific attributes that are _always_ "only when active"), since the order you specify attributes in doesn't matter.
-	 */
-	context(attrs: IKeyValueMap)
-	var provideOnActive: Boolean?
-		get() = attrs.getTyped("provide on active", BinaryIntCodec)
-		set(value) = attrs.setNullable("provide on active", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Projectiles penetrate enemy players"
-	 *
-	 * 
-	 *
-	 * How many players your "projectile" (*including bullets*) should penetrate.
-	 */
-	context(attrs: IKeyValueMap)
-	var projectilePenetration: Int?
-		get() = attrs.getTyped("projectile penetration")
-		set(value) = attrs.setNullable("projectile penetration", value)
-	
-	/**
-	 * In-Game: "Bullets penetrate +N enemies"
-	 *
-	 * 
-	 *
-	 * How many players your "projectile" (*including bullets*) should penetrate.
-	 */
-	context(attrs: IKeyValueMap)
-	var projectilePenetrationHeavy: Int?
-		get() = attrs.getTyped("projectile penetration heavy")
-		set(value) = attrs.setNullable("projectile penetration heavy", value)
-	
-	/**
-	 * In-Game: "+N% bullets per shot"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var bulletsPerShotBonus: Number?
-		get() = attrs.getTyped("bullets per shot bonus")
-		set(value) = attrs.setNullable("bullets per shot bonus", value)
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- Visible:
-	 *
-	 * 		- In-Game: "+N% damage bonus"
-	 *
-	 * 	- Hidden:
-	 *
-	 * 		- In-Game: "+N% damage bonus"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% damage penalty"
-	 *
-	 * 
-	 */
-	val damage get() = BonusPenalty_BonusNested<VisHidden<Number, Number>, Number>(VisHidden<Number, Number>("damage bonus", "damage bonus HIDDEN"), "damage penalty")
-	
-	/**
-	 * In-Game: "No random critical hits"
-	 *
-	 * 
-	 *
-	 * "No random crits" sets this to `0.0`.
-	 */
-	context(attrs: IKeyValueMap)
-	var critModDisabled: Number?
-		get() = attrs.getTyped("crit mod disabled")
-		set(value) = attrs.setNullable("crit mod disabled", value)
-	
-	/**
-	 * In-Game: "No random critical hits"
-	 *
-	 * 
-	 *
-	 * "No random crits" sets this to `0.0`.
-	 */
-	context(attrs: IKeyValueMap)
-	var critModDisabledHidden: Number?
-		get() = attrs.getTyped("crit mod disabled hidden")
-		set(value) = attrs.setNullable("crit mod disabled hidden", value)
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "Hold Fire to load up to three rockets Release Fire to unleash the barrage"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 
-	 */
-	val autoFiresFullClip get() = BonusPenalty<Boolean, Boolean>("auto fires full clip", "auto fires full clip penalty")
-	
-	/**
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var autoFiresFullClipAllAtOnce: Boolean?
-		get() = attrs.getTyped("auto fires full clip all at once", BinaryIntCodec)
-		set(value) = attrs.setNullable("auto fires full clip all at once", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Overloading the chamber will cause a misfire"
-	 *
-	 * 
-	 *
-	 * Deals damage to the player when overloaded.
-	 */
-	context(attrs: IKeyValueMap)
-	var canOverload: Boolean?
-		get() = attrs.getTyped("can overload", BinaryIntCodec)
-		set(value) = attrs.setNullable("can overload", value, BinaryIntCodec)
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- Visible:
-	 *
-	 * 		- In-Game: "+N% faster firing speed"
-	 *
-	 * 	- Hidden:
-	 *
-	 * 		- In-Game: "+N% faster firing speed"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- Visible:
-	 *
-	 * 		- In-Game: "N% slower firing speed"
-	 *
-	 * 	- Hidden:
-	 *
-	 * 
-	 *
-	 * After firing, you wait a bit before you can fire again. That's the "delay".
-	 */
-	val fireRate get() = BonusPenalty_BothNested<VisHidden<Number, Number>, VisHidden<Number, Number>>(VisHidden<Number, Number>("fire rate bonus", "fire rate bonus HIDDEN"), VisHidden<Number, Number>("fire rate penalty", "fire rate penalty HIDDEN"))
-	
-	/**
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var autoFiresWhenFull: Boolean?
-		get() = attrs.getTyped("auto fires when full", BinaryIntCodec)
-		set(value) = attrs.setNullable("auto fires when full", value, BinaryIntCodec)
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "N% faster reload time"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% slower reload time"
-	 *
-	 * 
-	 */
-	val reloadTime get() = BonusPenalty<Number, Number>("Reload time decreased", "Reload time increased")
-	
-	/**
-	 * In-Game: "N% slower reload time"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var reloadTimeIncreasedHidden: Number?
-		get() = attrs.getTyped("reload time increased hidden")
-		set(value) = attrs.setNullable("reload time increased hidden", value)
-	
-	/**
-	 * In-Game: "+N% faster reload time"
-	 *
-	 * 
-	 *
-	 * This is what's used for weapons that draw directly from reserve ammo, like the flare gun and sniper rifle.
-	 */
-	context(attrs: IKeyValueMap)
-	var fasterReloadRate: Number?
-		get() = attrs.getTyped("faster reload rate")
-		set(value) = attrs.setNullable("faster reload rate", value)
-	
-	/**
-	 * 
-	 *
-	 * On player.
-	 *
-	 * Halloween reload time multiplier.
-	 */
-	context(attrs: IKeyValueMap)
-	var halloweenReloadTimeDecreased: Number?
-		get() = attrs.getTyped("halloween reload time decreased")
-		set(value) = attrs.setNullable("halloween reload time decreased", value)
-	
-	/**
-	 * In-Game: "N% faster reload time while being healed"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var reloadTimeDecreasedWhileHealed: Number?
-		get() = attrs.getTyped("reload time decreased while healed")
-		set(value) = attrs.setNullable("reload time decreased while healed", value)
-	
-	/**
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var weaponAllowInspect: Boolean?
-		get() = attrs.getTyped("weapon_allow_inspect", BinaryIntCodec)
-		set(value) = attrs.setNullable("weapon_allow_inspect", value, BinaryIntCodec)
-	
-	/**
-	 * 
-	 */
-	val onHit get() = OnHitAttributes
-	
-	/**
-	 * In-Game: "On Hit by Fire: Fireproof for 1 second and Afterburn immunity for N seconds"
-	 *
-	 * 
-	 *
-	 * Addcond parameter.
-	 */
-	context(attrs: IKeyValueMap)
-	var becomeFireproofOnHitByFire: Int?
-		get() = attrs.getTyped("become fireproof on hit by fire")
-		set(value) = attrs.setNullable("become fireproof on hit by fire", value)
-	
-	/**
-	 * 
-	 *
-	 * Again, "projectile" includes bullets.
-	 */
-	context(attrs: IKeyValueMap)
-	var centerfireProjectile: Boolean?
-		get() = attrs.getTyped("centerfire projectile", BinaryIntCodec)
-		set(value) = attrs.setNullable("centerfire projectile", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "+N degrees random projectile deviation"
-	 *
-	 * 
-	 *
-	 * Ok this time it _doesn't_ include bullets. I think.
-	 */
-	context(attrs: IKeyValueMap)
-	var projectileSpreadAnglePenalty: Int?
-		get() = attrs.getTyped("projectile spread angle penalty")
-		set(value) = attrs.setNullable("projectile spread angle penalty", value)
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N health regenerated per second on wearer"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N health drained per second on wearer"
-	 *
-	 * 
-	 *
-	 * Cast to an int when healing, idk why this is a float.
-	 */
-	val activeHealthDegen get() = BonusPenalty<Int, Int>("active health regen", "active health degen")
-	
-	/**
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var killEaterKillType: Int?
-		get() = attrs.getTyped("kill eater kill type")
-		set(value) = attrs.setNullable("kill eater kill type", value)
-	
-	/**
-	 * In-Game: "Silent Killer: No attack noise from backstabs"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var silentKiller: Boolean?
-		get() = attrs.getTyped("silent killer", BinaryIntCodec)
-		set(value) = attrs.setNullable("silent killer", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Cannot be crit boosted"
-	 *
-	 * 
-	 *
-	 * Can't be crit-boosted.
-	 */
-	context(attrs: IKeyValueMap)
-	var noCritBoost: Boolean?
-		get() = attrs.getTyped("no crit boost", BinaryIntCodec)
-		set(value) = attrs.setNullable("no crit boost", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Gives one guaranteed critical hit for each building destroyed with your sapper attached or backstab kill"
-	 *
-	 * 
-	 *
-	 * The weapon supports revenge crits if this, `extinguish_revenge`, or `sentry_killed_revenge` are set.
-	 *
-	 * Note that the logic for _gaining_ said crits depends on the weapon. Having one of these set just says it _can_ have them.
-	 */
-	context(attrs: IKeyValueMap)
-	var sapperKillsCollectCrits: Boolean?
-		get() = attrs.getTyped("sapper kills collect crits", BinaryIntCodec)
-		set(value) = attrs.setNullable("sapper kills collect crits", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Alt-Fire: Extinguish teammates to gain guaranteed critical hits"
-	 *
-	 * 
-	 *
-	 * The weapon supports revenge crits if this, `sapper_kills_collect_crits`, or `sentry_killed_revenge` are set.
-	 *
-	 * Note that the logic for _gaining_ said crits depends on the weapon. Having one of these set just says it _can_ have them.
-	 */
-	context(attrs: IKeyValueMap)
-	var extinguishEarnsRevengeCrits: Boolean?
-		get() = attrs.getTyped("extinguish earns revenge crits", BinaryIntCodec)
-		set(value) = attrs.setNullable("extinguish earns revenge crits", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Gain 2 revenge crits for each sentry kill and 1 for each sentry assist when your sentry is destroyed."
-	 *
-	 * 
-	 *
-	 * The weapon supports revenge crits if this, `extinguish_revenge`, or `sapper_kills_collect_crits` are set.
-	 *
-	 * Note that the logic for _gaining_ said crits depends on the weapon. Having one of these set just says it _can_ have them.
-	 */
-	context(attrs: IKeyValueMap)
-	var canGainRevengeCrits: Boolean?
-		get() = attrs.getTyped("mod sentry killed revenge", BinaryIntCodec)
-		set(value) = attrs.setNullable("mod sentry killed revenge", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Honorbound: Once drawn sheathing deals 50 damage to yourself unless it kills."
-	 *
-	 * 
-	 *
-	 * Takes 50 health when holstering before it gets a kill.
-	 */
-	context(attrs: IKeyValueMap)
-	var honorbound: Boolean?
-		get() = attrs.getTyped("honorbound", BinaryIntCodec)
-		set(value) = attrs.setNullable("honorbound", value, BinaryIntCodec)
-	
-	/**
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var weaponStattrakModuleScale: Number?
-		get() = attrs.getTyped("weapon_stattrak_module_scale")
-		set(value) = attrs.setNullable("weapon_stattrak_module_scale", value)
-	
-	/**
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var minViewmodelOffset: Int?
-		get() = attrs.getTyped("min_viewmodel_offset")
-		set(value) = attrs.setNullable("min_viewmodel_offset", value)
-	
-	/**
-	 * In-Game: "+N% increase in recharge rate"
-	 *
-	 * 
-	 *
-	 * Things like throwable recharge timers, jetpack charging, etc. How much it recharges per... some amount of time.
-	 */
-	context(attrs: IKeyValueMap)
-	var effectBarRechargeRateIncreased: Number?
-		get() = attrs.getTyped("effect bar recharge rate increased")
-		set(value) = attrs.setNullable("effect bar recharge rate increased", value)
-	
-	/**
-	 * In-Game: "Blocks healing while in use"
-	 *
-	 * 
-	 *
-	 * Prevents mediguns from latching onto you.
-	 */
-	context(attrs: IKeyValueMap)
-	override var weaponBlocksHealing: Boolean?
-		get() = super.weaponBlocksHealing
-		set(value) { super.weaponBlocksHealing = value }
-	
-	/**
-	 * In-Game: "+N% ÜberCharge rate for the medic healing you This effect does not work in the respawn room"
-	 *
-	 * 
-	 *
-	 * Multiplier applied to your healer's ubercharge rate.
-	 *
-	 * NOTE: Only applied if user is outside of the respawn room.
-	 */
-	context(attrs: IKeyValueMap)
-	var uberchargeRateBonusForHealer: Number?
-		get() = attrs.getTyped("ubercharge rate bonus for healer")
-		set(value) = attrs.setNullable("ubercharge rate bonus for healer", value)
-	
-	/**
-	 * In-Game: "+N% greater jump height when active"
-	 *
-	 * 
-	 *
-	 * One of the "only when weapon is active" kind of attributes.  These always only work if the weapon that provides them is active, while still allowing other attributes to be globally-applied.
-	 */
-	context(attrs: IKeyValueMap)
-	var increasedJumpHeightFromWeapon: Number?
-		get() = attrs.getTyped("increased jump height from weapon")
-		set(value) = attrs.setNullable("increased jump height from weapon", value)
-	
-	/**
-	 * In-Game: "On Hit: Gain up to +N health per attack"
-	 *
-	 * 
-	 *
-	 * Maximum amount of health that can be gained from an AoE damage source.  Health received is multiplied by `damage dealt / base damage of the weapon`, to a max of 100% of the defined value.
-	 */
-	context(attrs: IKeyValueMap)
-	var healthOnRadiusDamage: Int?
-		get() = attrs.getTyped("health on radius damage")
-		set(value) = attrs.setNullable("health on radius damage", value)
-	
-	/**
-	 * In-Game: "Attacks pierce damage resistance effects and bonuses"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var dmgPiercesResistsAbsorbs: Boolean?
-		get() = attrs.getTyped("dmg pierces resists absorbs", BinaryIntCodec)
-		set(value) = attrs.setNullable("dmg pierces resists absorbs", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "100% critical hit vs burning players"
-	 *
-	 * 
-	 *
-	 * The weapon's "crit players with X condition" stat.  Each bit of this number specifies a condition that'll cause a forced crit, from [CritConditions][#CritConditions].
-	 */
-	context(attrs: IKeyValueMap)
-	var critVsBurningPlayers: EnumSet<TFCritCondition>?
-		get() = attrs.getTyped("crit vs burning players", EnumSetOrCodec())
-		set(value) = attrs.setNullable("crit vs burning players", value, EnumSetOrCodec())
-	
-	/**
-	 * In-Game: "100% critical hit vs disguised players"
-	 *
-	 * 
-	 *
-	 * The weapon's "crit players with X condition" stat.  Each bit of this number specifies a condition that'll cause a forced crit, from [CritConditions][#CritConditions].
-	 */
-	context(attrs: IKeyValueMap)
-	var critVsDisguisedPlayers: EnumSet<TFCritCondition>?
-		get() = attrs.getTyped("crit vs disguised players", EnumSetOrCodec())
-		set(value) = attrs.setNullable("crit vs disguised players", value, EnumSetOrCodec())
-	
-	/**
-	 * In-Game: "100% critical hit vs stunned players"
-	 *
-	 * 
-	 *
-	 * The weapon's "crit players with X condition" stat.  Each bit of this number specifies a condition that'll cause a forced crit, from [CritConditions][#CritConditions].
-	 */
-	context(attrs: IKeyValueMap)
-	var critVsStunnedPlayers: EnumSet<TFCritCondition>?
-		get() = attrs.getTyped("crit vs stunned players", EnumSetOrCodec())
-		set(value) = attrs.setNullable("crit vs stunned players", value, EnumSetOrCodec())
-	
-	/**
-	 * In-Game: "100% critical hit vs wet players"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var critVsWetPlayers: Boolean?
-		get() = attrs.getTyped("crit vs wet players", BinaryIntCodec)
-		set(value) = attrs.setNullable("crit vs wet players", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "100% critical hit vs non-burning players"
-	 *
-	 * 
-	 *
-	 * Crit against players that DON'T have these conditions.
-	 *
-	 * Uses same values as above list.
-	 */
-	context(attrs: IKeyValueMap)
-	var critVsNonBurningPlayers: EnumSet<TFCritCondition>?
-		get() = attrs.getTyped("crit vs non burning players", EnumSetOrCodec())
-		set(value) = attrs.setNullable("crit vs non burning players", value, EnumSetOrCodec())
-	
-	/**
-	 * In-Game: "100% critical hits burning players from behind. Mini-crits burning players from the front."
-	 *
-	 * 
-	 *
-	 * On hitting a burning player, crit them from behind or minicrit them otherwise.
-	 */
-	context(attrs: IKeyValueMap)
-	var axtinguisherProperties: Boolean?
-		get() = attrs.getTyped("axtinguisher properties", BinaryIntCodec)
-		set(value) = attrs.setNullable("axtinguisher properties", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Deals crits while the wielder is rocket jumping"
-	 *
-	 * 
-	 *
-	 * Critical hit enemies if the player was launched into the air by an explosion.
-	 *
-	 * Only works when not in Mannpower mode.
-	 */
-	context(attrs: IKeyValueMap)
-	var critWhileAirborne: Boolean?
-		get() = attrs.getTyped("mod crit while airborne", BinaryIntCodec)
-		set(value) = attrs.setNullable("mod crit while airborne", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Mini-crits burning targets and extinguishes them. Damage increases based on remaining duration of afterburn. Killing blows on burning players grant a speed boost."
-	 *
-	 * 
-	 *
-	 * Only activates if the weapon deals `DMG_MELEE`.
-	 */
-	context(attrs: IKeyValueMap)
-	var attackMinicritsAndConsumesBurning: Boolean?
-		get() = attrs.getTyped("attack_minicrits_and_consumes_burning", BinaryIntCodec)
-		set(value) = attrs.setNullable("attack_minicrits_and_consumes_burning", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Grants Triple Jump while deployed. Melee attacks mini-crit while airborne."
-	 *
-	 * 
-	 *
-	 * If greater than 0, attacks minicrit while airborne.
-	 *
-	 * Only procs on Scout.
-	 */
-	context(attrs: IKeyValueMap)
-	var airDashCount: Int?
-		get() = attrs.getTyped("air dash count")
-		set(value) = attrs.setNullable("air dash count", value)
-	
-	/**
-	 * In-Game: "100% minicrits vs burning players"
-	 *
-	 * 
-	 *
-	 * Only procs if the damage dealt is NOT `DMG_BURN`.
-	 */
-	context(attrs: IKeyValueMap)
-	var minicritVsBurningPlayer: Boolean?
-		get() = attrs.getTyped("minicrit vs burning player", BinaryIntCodec)
-		set(value) = attrs.setNullable("minicrit vs burning player", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Mini-crits targets launched airborne by explosions, grapple hooks or rocket packs"
-	 *
-	 * 
-	 *
-	 * Mini-crits targets launched airborne by an explosion.
-	 *
-	 * Only procs when not in Mannpower mode.
-	 */
-	context(attrs: IKeyValueMap)
-	var miniCritAirborne: Boolean?
-		get() = attrs.getTyped("mod mini-crit airborne", BinaryIntCodec)
-		set(value) = attrs.setNullable("mod mini-crit airborne", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Mini-crits targets when fired at their back from close range"
-	 *
-	 * 
-	 *
-	 * If true, minicrits targets facing away from the attacker that are within 22.6 HU of the attacker (sqrt 512).
-	 */
-	context(attrs: IKeyValueMap)
-	var closerangeBackattackMinicrits: Boolean?
-		get() = attrs.getTyped("closerange backattack minicrits", BinaryIntCodec)
-		set(value) = attrs.setNullable("closerange backattack minicrits", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Crits whenever it would normally mini-crit"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var minicritsBecomeCrits: Boolean?
-		get() = attrs.getTyped("minicrits become crits", BinaryIntCodec)
-		set(value) = attrs.setNullable("minicrits become crits", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "N% damage vs players"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var dmgPenaltyVsPlayers: Number?
-		get() = attrs.getTyped("dmg penalty vs players")
-		set(value) = attrs.setNullable("dmg penalty vs players", value)
-	
-	/**
-	 * In-Game: "No critical hits vs non-burning players"
-	 *
-	 * 
-	 *
-	 * Note: prevents criticals even when crit-boosted.
-	 */
-	context(attrs: IKeyValueMap)
-	var noCritVsNonburning: Boolean?
-		get() = attrs.getTyped("no crit vs nonburning", BinaryIntCodec)
-		set(value) = attrs.setNullable("no crit vs nonburning", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "N% damage vs non-burning players"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var dmgPenaltyVsNonburning: Number?
-		get() = attrs.getTyped("dmg penalty vs nonburning")
-		set(value) = attrs.setNullable("dmg penalty vs nonburning", value)
-	
-	/**
-	 * In-Game: "Critical damage is affected by range"
-	 *
-	 * 
-	 *
-	 * If true, crits have damage falloff (Ambassador).
-	 */
-	context(attrs: IKeyValueMap)
-	var critDmgFalloff: Boolean?
-		get() = attrs.getTyped("crit_dmg_falloff", BinaryIntCodec)
-		set(value) = attrs.setNullable("crit_dmg_falloff", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Minicrits whenever it would normally crit"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var critsBecomeMinicrits: Boolean?
-		get() = attrs.getTyped("crits_become_minicrits", BinaryIntCodec)
-		set(value) = attrs.setNullable("crits_become_minicrits", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "+N% damage vulnerability while active"
-	 *
-	 * 
-	 *
-	 * Increases damage taken while minicrit-boosted by Crit-a-Cola, Buffalo Steak, etc.
-	 */
-	context(attrs: IKeyValueMap)
-	var energyBuffDmgTakenMultiplier: Number?
-		get() = attrs.getTyped("energy buff dmg taken multiplier")
-		set(value) = attrs.setNullable("energy buff dmg taken multiplier", value)
-	
-	/**
-	 * In-Game: "+N% cloak on hit"
-	 *
-	 * 
-	 *
-	 * Adds this amount of cloak on hit.
-	 *
-	 * Only procs on Spy.
-	 */
-	context(attrs: IKeyValueMap)
-	var addCloakOnHit: Int?
-		get() = attrs.getTyped("add cloak on hit")
-		set(value) = attrs.setNullable("add cloak on hit", value)
-	
-	/**
-	 * In-Game: "On Hit: target is engulfed in flames"
-	 *
-	 * 
-	 *
-	 * Ignites player on hit.
-	 */
-	context(attrs: IKeyValueMap)
-	var setDamagetypeIgnite: Boolean?
-		get() = attrs.getTyped("Set DamageType Ignite", BinaryIntCodec)
-		set(value) = attrs.setNullable("Set DamageType Ignite", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "+N% fire damage resistance while deployed"
-	 *
-	 * 
-	 *
-	 * Gain fire resistance only when this weapon is active.
-	 */
-	context(attrs: IKeyValueMap)
-	var dmgTakenFromFireReducedOnActive: Number?
-		get() = attrs.getTyped("dmg taken from fire reduced on active")
-		set(value) = attrs.setNullable("dmg taken from fire reduced on active", value)
-	
-	/**
-	 * In-Game: "N% damage bonus vs burning players"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var damageBonusVsBurning: Number?
-		get() = attrs.getTyped("damage bonus vs burning")
-		set(value) = attrs.setNullable("damage bonus vs burning", value)
-	
-	/**
-	 * In-Game: "N% damage vulnerability on wearer"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var multDmgtakenActive: Number?
-		get() = attrs.getTyped("mult_dmgtaken_active")
-		set(value) = attrs.setNullable("mult_dmgtaken_active", value)
-	
-	/**
-	 * In-Game: "+N% damage from melee sources while active"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var dmgFromMeleeIncreased: Number?
-		get() = attrs.getTyped("dmg from melee increased")
-		set(value) = attrs.setNullable("dmg from melee increased", value)
-	
-	/**
-	 * In-Game: "N% damage from ranged sources while active"
-	 *
-	 * 
-	 *
-	 * Applies to blast, bullet, buckshot, ignite, and sonic damage types.
-	 */
-	context(attrs: IKeyValueMap)
-	var dmgFromRangedReduced: Number?
-		get() = attrs.getTyped("dmg from ranged reduced")
-		set(value) = attrs.setNullable("dmg from ranged reduced", value)
-	
-	/**
-	 * In-Game: "No self inflicted blast damage taken"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var noSelfBlastDmg: Boolean?
-		get() = attrs.getTyped("no self blast dmg", BinaryIntCodec)
-		set(value) = attrs.setNullable("no self blast dmg", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "+N% damage to self"
-	 *
-	 * 
-	 *
-	 * Multiplier applied to blast damage taken from an explosion caused by said entity.
-	 */
-	context(attrs: IKeyValueMap)
-	var blastDmgToSelfIncreased: Number?
-		get() = attrs.getTyped("blast dmg to self increased")
-		set(value) = attrs.setNullable("blast dmg to self increased", value)
-	
-	/**
-	 * 
-	 *
-	 * Used for killfeed.
-	 */
-	context(attrs: IKeyValueMap)
-	var isGigerCounter: Boolean?
-		get() = attrs.getTyped("is giger counter", BinaryIntCodec)
-		set(value) = attrs.setNullable("is giger counter", value, BinaryIntCodec)
-	
-	/**
-	 * 
-	 *
-	 * Sets killfeed background gold.
-	 */
-	context(attrs: IKeyValueMap)
-	var isAustraliumItem: Boolean?
-		get() = attrs.getTyped("is australium item", BinaryIntCodec)
-		set(value) = attrs.setNullable("is australium item", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Imbued with an ancient power"
-	 *
-	 * 
-	 *
-	 * Sets killfeed background gold.
-	 */
-	context(attrs: IKeyValueMap)
-	var turnToGold: Boolean?
-		get() = attrs.getTyped("turn to gold", BinaryIntCodec)
-		set(value) = attrs.setNullable("turn to gold", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "N% health from healers on wearer"
-	 *
-	 * 
-	 *
-	 * Attribute class is a flat multiplier applied to health from healers while weapon is active.
-	 */
-	context(attrs: IKeyValueMap)
-	var multHealthFromhealersPenaltyActive: Number?
-		get() = attrs.getTyped("mult_health_fromhealers_penalty_active")
-		set(value) = attrs.setNullable("mult_health_fromhealers_penalty_active", value)
-	
-	/**
-	 * In-Game: "N% Overheal build rate."
-	 *
-	 * 
-	 *
-	 * Checked on the player that is healing an entity.
-	 */
-	context(attrs: IKeyValueMap)
-	var overhealFillRateReduced: Number?
-		get() = attrs.getTyped("overheal fill rate reduced")
-		set(value) = attrs.setNullable("overheal fill rate reduced", value)
-	
-	/**
-	 * In-Game: "N% less healing from Medic sources"
-	 *
-	 * 
-	 *
-	 * Specifically checked on Crossbow Bolt impacts.
-	 *
-	 * Applies to all non-dispenser forms of healing that apply the TF_COND_HEAL_BUFF status.
-	 */
-	context(attrs: IKeyValueMap)
-	override var reducedHealingFromMedics: Number?
-		get() = super.reducedHealingFromMedics
-		set(value) { super.reducedHealingFromMedics = value }
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N% afterburn damage bonus"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% afterburn damage penalty"
-	 *
-	 * 
-	 *
-	 * Afterburn damage.
-	 */
-	val weaponBurnDmgReduced get() = BonusPenalty<Number, Number>("weapon burn dmg increased", "weapon burn dmg reduced")
-	
-	/**
-	 * In-Game: "Halloween Fire"
-	 *
-	 * 
-	 *
-	 * Makes afterburn green.
-	 */
-	context(attrs: IKeyValueMap)
-	var spellHalloweenGreenFlames: Boolean?
-		get() = attrs.getTyped("SPELL: Halloween green flames", BinaryIntCodec)
-		set(value) = attrs.setNullable("SPELL: Halloween green flames", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Syringes deliver a highly concentrated dose of Mad Milk. Duration increases per hit to a max of 4 seconds."
-	 *
-	 * 
-	 *
-	 * Duration of 4 seconds, and increases by 0.5 seconds each hit.
-	 */
-	context(attrs: IKeyValueMap)
-	var madMilkSyringes: Boolean?
-		get() = attrs.getTyped("mad milk syringes", BinaryIntCodec)
-		set(value) = attrs.setNullable("mad milk syringes", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Alt-Fire: Applies a healing effect to all nearby teammates"
-	 *
-	 * 
-	 *
-	 * Makes default weapon taunt perform the Amputator radial healing effect.
-	 */
-	context(attrs: IKeyValueMap)
-	var enablesAoeHeal: Boolean?
-		get() = attrs.getTyped("enables aoe heal", BinaryIntCodec)
-		set(value) = attrs.setNullable("enables aoe heal", value, BinaryIntCodec)
-	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N% afterburn duration"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% afterburn duration"
-	 *
-	 * 
-	 *
-	 * Afterburn duration.
+	 * Attributes related to afterburn.
 	 */
-	val weaponBurnTimeReduced get() = BonusPenalty<Number, Number>("weapon burn time increased", "weapon burn time reduced")
+	val afterburn: AfterburnAttributes get() = WeaponBaseAttributes.afterburn
 	
 	/**
-	 * In-Game: "Fires tracer rounds"
-	 *
-	 * 
-	 *
-	 * Note: Sniper rage forcibly draws a tracer regardless of this setting.
-	 *
-	 * Used when firing bullets.
+	 * Attributes related to max ammo, clip-size, and resupply.
 	 */
-	context(attrs: IKeyValueMap)
-	var sniperFiresTracer: Boolean?
-		get() = attrs.getTyped("sniper fires tracer", BinaryIntCodec)
-		set(value) = attrs.setNullable("sniper fires tracer", value, BinaryIntCodec)
+	override val ammo: AmmoAttributes get() = WeaponBaseAttributes.ammo
 	
 	/**
-	 * In-Game: "Fires tracer rounds"
-	 *
-	 * 
-	 *
-	 * Same as `sniper_fires_tracer`.
+	 * Attributes related to moving, constructing, and interacting with the Engineer's buildings.
 	 */
-	context(attrs: IKeyValueMap)
-	var sniperFiresTracerHidden: Boolean?
-		get() = attrs.getTyped("sniper fires tracer HIDDEN", BinaryIntCodec)
-		set(value) = attrs.setNullable("sniper fires tracer HIDDEN", value, BinaryIntCodec)
+	override val buildings: BuildingsAttributes get() = WeaponBaseAttributes.buildings
 	
 	/**
-	 * In-Game: "N% increased damage to your sentry's target"
-	 *
-	 * 
+	 * Attributes related to dealing or preventing critical hits and mini-crits.
 	 */
-	context(attrs: IKeyValueMap)
-	var damageBonusBulletVsSentryTarget: Number?
-		get() = attrs.getTyped("damage bonus bullet vs sentry target")
-		set(value) = attrs.setNullable("damage bonus bullet vs sentry target", value)
+	override val crits: CritsAttributes get() = WeaponBaseAttributes.crits
 	
 	/**
-	 * In-Game: "On Full Charge: Projectiles penetrate players"
-	 *
+	 * Multipliers governing the damage you deal to different targets.
 	 * 
+	 * For damage _taken_, see [resistance].
 	 */
-	context(attrs: IKeyValueMap)
-	var penetratesWhenFullyCharged: Boolean?
-		get() = attrs.getTyped("sniper penetrate players when charged", BinaryIntCodec)
-		set(value) = attrs.setNullable("sniper penetrate players when charged", value, BinaryIntCodec)
+	override val damage: DamageAttributes get() = WeaponBaseAttributes.damage
 	
 	/**
+	 * Attributes governing the Demoknight's shield-charge.
 	 * 
-	 *
-	 * Multiplier applied to movement speed scaled by ubercharge percentage.
-	 *
-	 * Only works if the player using this item is a Medic with a Medigun.
+	 * Some of these attributes are hardcoded to only work on the Demoman. These are noted in their documentation.
 	 */
-	context(attrs: IKeyValueMap)
-	var moveSpeedBonusResourceLevel: Number?
-		get() = attrs.getTyped("move speed bonus resource level")
-		set(value) = attrs.setNullable("move speed bonus resource level", value)
+	override val demoCharge: DemoChargeAttributes get() = WeaponBaseAttributes.demoCharge
 	
 	/**
-	 * In-Game: "+N% faster move speed on wearer"
-	 *
-	 * 
-	 *
-	 * Multiplier applied to player movement speed only while this is the active weapon.
+	 * Attributes governing rate-of-fire.
 	 */
-	context(attrs: IKeyValueMap)
-	var multPlayerMovespeedActive: Number?
-		get() = attrs.getTyped("mult_player_movespeed_active")
-		set(value) = attrs.setNullable("mult_player_movespeed_active", value)
+	override val firing: FiringAttributes get() = WeaponBaseAttributes.firing
 	
 	/**
-	 * 
-	 *
-	 * If greater than 0 (like with the Thermal Thruster), takes that amount of time to holster BEFORE actually swapping weapons.
+	 * Attributes related to the player's HP stat and healing players.
 	 */
-	context(attrs: IKeyValueMap)
-	var holsterAnimTime: Int?
-		get() = attrs.getTyped("holster_anim_time")
-		set(value) = attrs.setNullable("holster_anim_time", value)
+	override val healthAndHealing: HealthAndHealingAttributes get() = WeaponBaseAttributes.healthAndHealing
 	
 	/**
-	 * In-Game: "Alt-Fire: Use N metal to pick up your targeted building from long range"
-	 *
-	 * 
-	 *
-	 * Metal cost to pick up a building at range.
-	 *
-	 * Restricted to the default rescue ranger range, but can be used by any weapon.
+	 * Attributes governing how much you are pushed when hit by different push sources.
 	 */
-	context(attrs: IKeyValueMap)
-	var engineerBuildingTeleportingPickup: Int?
-		get() = attrs.getTyped("engineer building teleporting pickup")
-		set(value) = attrs.setNullable("engineer building teleporting pickup", value)
+	override val knockbackReceived: KnockbackReceivedAttributes get() = WeaponBaseAttributes.knockbackReceived
 	
 	/**
-	 * In-Game: "N% damage on body shot"
-	 *
-	 * 
-	 *
-	 * Multiplier applied to bodyshot damage.
+	 * Attributes related to the scoreboard, killfeed, HuD, item descriptions, and interactions with the wider game-state. (including capture rate)
 	 */
-	context(attrs: IKeyValueMap)
-	var damagePenaltyOnBodyshot: Number?
-		get() = attrs.getTyped("damage penalty on bodyshot")
-		set(value) = attrs.setNullable("damage penalty on bodyshot", value)
+	override val meta: MetaAttributes get() = WeaponBaseAttributes.meta
 	
 	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N% bonus healing from all sources"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% less healing from all sources"
-	 *
-	 * 
+	 * Attributes related to rage and items that recharge on a meter/timer.
 	 */
-	val healingReceived get() = BonusPenalty<Number, Number>("healing received bonus", "healing received penalty")
+	override val meter: MeterAttributes get() = WeaponBaseAttributes.meter
 	
 	/**
-	 * In-Game: "Stuns enemies who are also wielding this weapon"
-	 *
-	 * 
+	 * Attributes governing the player's move-speed, jump height, swimming, air-strafing capabilities, and all things mobility-related.
 	 */
-	context(attrs: IKeyValueMap)
-	var stunEnemiesWieldingSameWeapon: Boolean?
-		get() = attrs.getTyped("stun enemies wielding same weapon", BinaryIntCodec)
-		set(value) = attrs.setNullable("stun enemies wielding same weapon", value, BinaryIntCodec)
+	override val movement: MovementAttributes get() = WeaponBaseAttributes.movement
 	
 	/**
-	 * In-Game: "All players connected via Medigun beams are hit"
-	 *
+	 * Attributes related to the collection and passive effects of "heads".
 	 * 
-	 *
-	 * Damage all players connected to the target by medigun beams.
-	 */
-	context(attrs: IKeyValueMap)
-	var damageAllConnected: Boolean?
-		get() = attrs.getTyped("damage all connected", BinaryIntCodec)
-		set(value) = attrs.setNullable("damage all connected", value, BinaryIntCodec)
-	
-	/**
+	 * While originally made for the Eyelander, this stat is used by many other weapons that track players hit or killed: the Vita-Saw, the Bazaar Bargain, etc.
 	 * 
-	 *
-	 * Apply this amount of z velocity to players hit with this weapon.
+	 * For "revenge crits", like the Frontier Justice, Manmelter, and Diamondback, see [revengeCrits].
 	 */
-	context(attrs: IKeyValueMap)
-	var applyZVelocityOnDamage: Int?
-		get() = attrs.getTyped("apply z velocity on damage")
-		set(value) = attrs.setNullable("apply z velocity on damage", value)
+	override val heads: HeadsAttributes get() = WeaponBaseAttributes.heads
 	
 	/**
+	 * Attributes governing what happens when you hit another player, such as applying conditions or debuffs.
 	 * 
-	 *
-	 * Apply this amount of velocity in the direction you're facing to players hit with this weapon.
+	 * @see onKill
 	 */
-	context(attrs: IKeyValueMap)
-	var applyLookVelocityOnDamage: Int?
-		get() = attrs.getTyped("apply look velocity on damage")
-		set(value) = attrs.setNullable("apply look velocity on damage", value)
+	override val onHit: OnHitAttributes get() = WeaponBaseAttributes.onHit
 	
 	/**
-	 * In-Game: "Ignited enemies explode"
-	 *
+	 * Attributes governing what happens when you kill another player, usually applying bonuses to yourself.
 	 * 
-	 *
-	 * Applies when *any weapon* with this attribute is in the second loadout slot of the player who covered someone in gas.  This attribute does not specifically check for the Gas Passer.  For example, f a Soldier has a rocket launcher that applies `TF_COND_GAS` and their shotgun in their secondary has this attribute, they'll still explode on ignite.
-	 *
-	 * Only the afterburn specifically checks for the Gas Passer.
+	 * @see onHit
 	 */
-	context(attrs: IKeyValueMap)
-	var explodeOnIgnite: Boolean?
-		get() = attrs.getTyped("explode_on_ignite", BinaryIntCodec)
-		set(value) = attrs.setNullable("explode_on_ignite", value, BinaryIntCodec)
+	override val onKill: OnKillAttributes get() = WeaponBaseAttributes.onKill
 	
 	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "+N% self damage force"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% self damage force"
-	 *
+	 * All attributes governing what projectile or bullet this weapon can fire, and how that projectile or bullet acts once fired.
 	 * 
-	 *
-	 * Applies to all self-damage taken from any source.
+	 * Each type of projectile also has a subcategory with every attribute it checks for on the gun that fired it.
 	 */
-	val selfDmgPushForce get() = BonusPenalty<Number, Number>("self dmg push force increased", "self dmg push force decreased")
+	val projectiles: ProjectilesAttributes get() = WeaponBaseAttributes.projectiles
 	
 	/**
-	 * 
-	 *
-	 * Knocks back attacker when wielder receives damage.
+	 * Attributes governing either the time taken to reload a weapon's magazine or the cooldown time for weapons that draw directly from reserve ammo like the Sniper Rifle and Flare Gun.
 	 */
-	context(attrs: IKeyValueMap)
-	var damageCausesAirblast: Boolean?
-		get() = attrs.getTyped("damage causes airblast", BinaryIntCodec)
-		set(value) = attrs.setNullable("damage causes airblast", value, BinaryIntCodec)
+	val reloading: ReloadingAttributes get() = WeaponBaseAttributes.reloading
 	
 	/**
+	 * Attributes governing how much damage the player takes from various sources.  Also includes the passive and active effects of the Vaccinator on the user.
 	 * 
-	 *
-	 * Push force applied to target when hitting an enemy.
-	 *
-	 * Scales by range, to a minimum of 50% of the given value.
+	 * For outgoing damage, see [damage].
 	 */
-	context(attrs: IKeyValueMap)
-	var damageBlastPush: Number?
-		get() = attrs.getTyped("damage blast push")
-		set(value) = attrs.setNullable("damage blast push", value)
+	override val resistance: ResistanceAttributes get() = WeaponBaseAttributes.resistance
 	
 	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "N% reduction in push force taken from damage"
-	 *
+	 * Attributes governing the collection of "Revenge Crits", guaranteed criticals gained by fulfilling certain requirements.
 	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- Visible:
-	 *
-	 * 		- In-Game: "N% increase in push force taken from damage"
-	 *
-	 * 	- Hidden:
-	 *
-	 * 		- In-Game: "N% increase in push force taken from damage"
-	 *
+	 * It should be noted that for the most part, these attributes just state whether or not a weapon CAN gain revenge crits. Actually _using_ them is bound to the weapon type, not any attribute.
 	 * 
-	 *
-	 * Attribute class is a flat multiplier applied to push force received from damage.
+	 * For the collection and usage of "heads", see [heads].
 	 */
-	val damageForce get() = BonusPenalty_PenaltyNested<Number, VisHidden<Number, Number>>("damage force reduction", VisHidden<Number, Number>("damage force increase", "damage force increase hidden"))
+	val revengeCrits: RevengeCritsAttributes get() = WeaponBaseAttributes.revengeCrits
 	
 	/**
-	 * In-Game: "On Hit: Bleed for N seconds"
-	 *
+	 * Attributes related to Mad Milk, Jarate, and Gas.
 	 * 
-	 *
-	 * Apply bleed on hit.
-	 *
-	 * Value is a time in seconds.
+	 * This will be empty for most weapons unless a mod adds something.  Notably, "explode on ignite" is available for all weapons.
 	 */
-	context(attrs: IKeyValueMap)
-	var bleedingDuration: Int?
-		get() = attrs.getTyped("bleeding duration")
-		set(value) = attrs.setNullable("bleeding duration", value)
+	val statusEffects: StatusEffectsAttributes get() = WeaponBaseAttributes.statusEffects
 	
 	/**
-	 * In-Game: "The wearer cannot be killed by headshots"
-	 *
-	 * 
-	 *
-	 * When a headshot would kill you, reduce health to 1.
+	 * Attributes governing taunt speed and the effects of taunts.
 	 */
-	context(attrs: IKeyValueMap)
-	var setBonusNoDeathFromHeadshots: Boolean?
-		get() = attrs.getTyped("SET BONUS: no death from headshots", BinaryIntCodec)
-		set(value) = attrs.setNullable("SET BONUS: no death from headshots", value, BinaryIntCodec)
+	override val taunting: TauntingAttributes get() = WeaponBaseAttributes.taunting
 	
 	/**
-	 * In-Game: "Increased headshot explosion radius and damage to nearby enemies"
-	 *
-	 * 
-	 *
-	 * Only applies if in a gamemode with upgrades, but applies to all headshots.
-	 *
-	 * Also applies to any hitscan weapon with a `jarate_time` attribute that hit the head.
+	 * Attributes governing weapon deploy/holster speed, things that activate when a weapon is deployed, and whether a player can swap weapons at all.
 	 */
-	context(attrs: IKeyValueMap)
-	var explosiveHeadshotLevel: Int?
-		get() = attrs.getTyped("explosive sniper shot")
-		set(value) = attrs.setNullable("explosive sniper shot", value)
+	override val swapWeapons: SwapWeaponsAttributes get() = WeaponBaseAttributes.swapWeapons
 	
 	/**
-	 * In-Game: "Killing an enemy with a critical hit will dismember your victim. Painfully."
-	 *
+	 * Attributes governing what happens when this player is hit by an enemy.
 	 * 
+	 * For what happens when _this player_ hits an enemy, see [onHit] and [onKill].
 	 */
-	context(attrs: IKeyValueMap)
-	var critKillWillGib: Boolean?
-		get() = attrs.getTyped("crit kill will gib", BinaryIntCodec)
-		set(value) = attrs.setNullable("crit kill will gib", value, BinaryIntCodec)
+	override val whenHit: WhenHitAttributes get() = WeaponBaseAttributes.whenHit
 	
 	/**
-	 * 
-	 *
-	 * If false, this weapon can only gib if it deals blast damage or half-falloff damage.
+	 * Attributes governing ragdolls, gibs, and statues.
 	 */
-	context(attrs: IKeyValueMap)
-	var critOnHardHit: Boolean?
-		get() = attrs.getTyped("crit on hard hit", BinaryIntCodec)
-		set(value) = attrs.setNullable("crit on hard hit", value, BinaryIntCodec)
+	val ragdolls: RagdollsAttributes get() = WeaponBaseAttributes.ragdolls
 	
-	/**
-	 * In-Game: "On Kill: N seconds of 100% critical chance"
-	 *
-	 * 
-	 *
-	 * Seconds of crit-boost gained on kill.
-	 *
-	 * Note: actual time is `this + 1`.
-	 */
-	context(attrs: IKeyValueMap)
-	var critboostOnKill: Int?
-		get() = attrs.getTyped("critboost on kill")
-		set(value) = attrs.setNullable("critboost on kill", value)
+	override val buffItems: BuffItemsAttributes get() = WeaponBaseAttributes.buffItems
 	
-	/**
-	 * In-Game: "On Kill: Gain Mini-crits for N seconds."
-	 *
-	 * 
-	 *
-	 * Seconds of minicrit-boost gained on kill.
-	 *
-	 * Note: actual time is `this + 1`.
-	 */
-	context(attrs: IKeyValueMap)
-	var minicritboostOnKill: Int?
-		get() = attrs.getTyped("minicritboost on kill")
-		set(value) = attrs.setNullable("minicritboost on kill", value)
+	override val cloak: CloakAttributes get() = WeaponBaseAttributes.cloak
 	
 	/**
-	 * In-Game: "Exorcism"
-	 *
-	 * 
-	 *
-	 * Exorcism spell effect.
+	 * Attributes related to disguising.
 	 */
-	context(attrs: IKeyValueMap)
-	var spellHalloweenDeathGhosts: Boolean?
-		get() = attrs.getTyped("SPELL: Halloween death ghosts", BinaryIntCodec)
-		set(value) = attrs.setNullable("SPELL: Halloween death ghosts", value, BinaryIntCodec)
+	override val disguise: DisguiseAttributes get() = WeaponBaseAttributes.disguise
 	
-	/**
-	 * In-Game: "On Kill: Gain N% of base health on kill"
-	 *
-	 * 
-	 *
-	 * Percentage of health to be restored upon killing an enemy. (e.g. `25` is 25%).
-	 *
-	 * Post-heal player health value is capped at 1.5x the player's normal max health.
-	 *
-	 * Negative values are ignored.
-	 */
-	context(attrs: IKeyValueMap)
-	var restoreHealthOnKill: Int?
-		get() = attrs.getTyped("restore health on kill")
-		set(value) = attrs.setNullable("restore health on kill", value)
+	override val hud: HudAttributes get() = WeaponBaseAttributes.hud
 	
-	/**
-	 * In-Game: "+N health restored on kill"
-	 *
-	 * 
-	 *
-	 * Restores this flat amount of health on killing an enemy. Post-heal player health value is capped at the player's maximum overheal.
-	 *
-	 * Negative values are NOT ignored.
-	 */
-	context(attrs: IKeyValueMap)
-	var healOnKill: Int?
-		get() = attrs.getTyped("heal on kill")
-		set(value) = attrs.setNullable("heal on kill", value)
+	override val spyOnly: SpyOnlyAttributes get() = WeaponBaseAttributes.spyOnly
 	
-	/**
-	 * In-Game: "Gain a speed boost on kill"
-	 *
-	 * 
-	 */
-	context(attrs: IKeyValueMap)
-	var speedBoostOnKill: Int?
-		get() = attrs.getTyped("speed_boost_on_kill")
-		set(value) = attrs.setNullable("speed_boost_on_kill", value)
+	open class AfterburnAttributes : IBlockScoped {
+		/**
+		 * In-Game: "On Hit: target is engulfed in flames"
+		 * 
+		 * Ignites player on hit.
+		 */
+		open val setDamagetypeIgnite: ItemAttributeNamed<Boolean> = ItemAttributeNamed("Set DamageType Ignite")
 	
-	/**
-	 * In-Game: "Maximum health is drained while item is active"
-	 *
-	 * 
-	 *
-	 * Maximum health decrease per tick while weapon is active. (Gloves of Running Urgently).
-	 */
-	context(attrs: IKeyValueMap)
-	var maxhealthDrainRate: Int?
-		get() = attrs.getTyped("mod_maxhealth_drain_rate")
-		set(value) = attrs.setNullable("mod_maxhealth_drain_rate", value)
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "+N% afterburn damage bonus"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% afterburn damage penalty"
+		 */
+		open val multWpnBurndmg: BonusPenalty<Number> = BonusPenalty(
+		    ItemAttributeNamed("weapon burn dmg increased"),
+		    ItemAttributeNamed("weapon burn dmg reduced"),
+		)
 	
-	/**
-	 * 
-	 *
-	 * If true, prevents holiday taunts from being used.
-	 */
-	context(attrs: IKeyValueMap)
-	var specialTaunt: Boolean?
-		get() = attrs.getTyped("special taunt", BinaryIntCodec)
-		set(value) = attrs.setNullable("special taunt", value, BinaryIntCodec)
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "+N% afterburn duration"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% afterburn duration"
+		 */
+		open val multWpnBurntime: BonusPenalty<Number> = BonusPenalty(
+		    ItemAttributeNamed("weapon burn time increased"),
+		    ItemAttributeNamed("weapon burn time reduced"),
+		)
 	
-	/**
-	 * 
-	 */
-	val ragdolls get() = RagdollsAttributes
-}
-
-
-object OnHitAttributes {
-	inline operator fun invoke(scope: OnHitAttributes.() -> Unit) {
-		this.apply(scope)
+		/**
+		 * In-Game: "Halloween Fire"
+		 * 
+		 * Makes afterburn green.
+		 */
+		open val spellHalloweenGreenFlames: ItemAttributeNamed<Boolean> = ItemAttributeNamed("SPELL: Halloween green flames")
 	}
-	/**
-	 * In-Game: "On Hit: damage dealt is returned as ammo"
-	 */
-	context(attrs: IKeyValueMap)
-	var addOnhitAddammo: Boolean?
-		get() = attrs.getTyped("add onhit addammo", BinaryIntCodec)
-		set(value) = attrs.setNullable("add onhit addammo", value, BinaryIntCodec)
 	
-	/**
-	 * In-Game: "On Hit Spy: Reveal cloaked Spy"
-	 */
-	context(attrs: IKeyValueMap)
-	var revealCloakedVictimOnHit: Boolean?
-		get() = attrs.getTyped("reveal cloaked victim on hit", BinaryIntCodec)
-		set(value) = attrs.setNullable("reveal cloaked victim on hit", value, BinaryIntCodec)
+	open class AmmoAttributes : BaseCombatWeaponAttributes.AmmoAttributes() {
+		/**
+		 * In-Game: "No ammo from dispensers when active"
+		 */
+		open val noPrimaryAmmoFromDispensersWhileActive: ItemAttributeNamed<Boolean> = ItemAttributeNamed("no primary ammo from dispensers while active")
 	
-	/**
-	 * In-Game: "On Hit Spy: Reveal disguised Spy"
-	 */
-	context(attrs: IKeyValueMap)
-	var revealDisguisedVictimOnHit: Boolean?
-		get() = attrs.getTyped("reveal disguised victim on hit", BinaryIntCodec)
-		set(value) = attrs.setNullable("reveal disguised victim on hit", value, BinaryIntCodec)
+		/**
+		 * In-Game: "No metal from dispensers when active."
+		 */
+		open val noMetalFromDispensersWhileActive: ItemAttributeNamed<Boolean> = ItemAttributeNamed("no metal from dispensers while active")
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "On Hit: Gain up to +N health"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "On Hit: N health"
-	 */
-	val selfdmgOnHitForRapidfire get() = BonusPenalty<Int, Int>("heal on hit for rapidfire", "selfdmg on hit for rapidfire")
+		override val clipSize: ClipSizeAttributes = ClipSizeAttributes()
 	
-	/**
-	 * In-Game: "Melee hits refill  N% of your charge meter."
-	 */
-	context(attrs: IKeyValueMap)
-	var chargeMeterOnHit: Number?
-		get() = attrs.getTyped("charge meter on hit")
-		set(value) = attrs.setNullable("charge meter on hit", value)
+		override val multMaxAmmo: MaxAmmoAttributes = MaxAmmoAttributes()
 	
-	/**
-	 * In-Game: "On Hit: Gain a speed boost"
-	 */
-	context(attrs: IKeyValueMap)
-	var speedBoostOnHit: Int?
-		get() = attrs.getTyped("speed_boost_on_hit")
-		set(value) = attrs.setNullable("speed_boost_on_hit", value)
+		open class ClipSizeAttributes : BaseCombatWeaponAttributes.AmmoAttributes.ClipSizeAttributes() {
+			/**
+			 * Bonus:
+			 * 
+			 * 	- In-Game: "+N% clip size"
+			 * 
+			 * Penalty:
+			 * 
+			 * 	- In-Game: "N% clip size"
+			 * 
+			 * Hidden:
+			 * 
+			 * 	- In-Game: "N% clip size"
+			 */
+			open val multClipsize: BonusPenaltyHidden<Number, ItemAttributeNamed<Number>> = BonusPenaltyHidden(
+			    ItemAttributeNamed<Number>("clip size bonus"),
+			    ItemAttributeNamed<Number>("clip size penalty"),
+			    ItemAttributeNamed<Number>("clip size penalty HIDDEN"),
+			)
 	
-	/**
-	 * In-Game: "On Hit: N% ÜberCharge added"
-	 */
-	context(attrs: IKeyValueMap)
-	var addUberChargeOnHit: Number?
-		get() = attrs.getTyped("add uber charge on hit")
-		set(value) = attrs.setNullable("add uber charge on hit", value)
+			/**
+			 * In-Game: "+N% clip size"
+			 */
+			open val clipSizeBonusUpgrade: ItemAttributeNamed<Number> = ItemAttributeNamed("clip size bonus upgrade")
 	
-	/**
-	 * Bonus:
-	 *
-	 * 	- In-Game: "N% rage gained on hit"
-	 *
-	 * 
-	 *
-	 * Penalty:
-	 *
-	 * 	- In-Game: "N% rage lost on hit"
-	 */
-	val rageOnHit get() = BonusPenalty<Int, Int>("mod rage on hit bonus", "mod rage on hit penalty")
+			/**
+			 * In-Game: "+N clip size"
+			 * 
+			 * MVM attribute that specifically handles rocket and grenade launchers.
+			 * 
+			 * Note that all three of these are different classes, which means they stack.
+			 */
+			open val clipSizeUpgradeAtomic: ItemAttributeNamed<Int> = ItemAttributeNamed("clip size upgrade atomic")
 	
-	/**
-	 * In-Game: "On Hit: Builds Boost Run speed increased with Boost"
-	 */
-	context(attrs: IKeyValueMap)
-	var boostOnDamage: Boolean?
-		get() = attrs.getTyped("boost on damage", BinaryIntCodec)
-		set(value) = attrs.setNullable("boost on damage", value, BinaryIntCodec)
+			/**
+			 * In-Game: "Clip size increased on kill"
+			 */
+			open val clipsizeIncreaseOnKill: ItemAttributeNamed<Int> = ItemAttributeNamed("clipsize increase on kill")
+		}
 	
-	/**
-	 * In-Game: "Generate Rage by dealing damage.  When fully charged, press the Special-Attack key to activate knockback"
-	 */
-	context(attrs: IKeyValueMap)
-	var generateRageOnDamage: Boolean?
-		get() = attrs.getTyped("generate rage on damage", BinaryIntCodec)
-		set(value) = attrs.setNullable("generate rage on damage", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "Generate building rescue energy on damage"
-	 */
-	context(attrs: IKeyValueMap)
-	var engineerRageOnDmg: Boolean?
-		get() = attrs.getTyped("engineer rage on dmg", BinaryIntCodec)
-		set(value) = attrs.setNullable("engineer rage on dmg", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "On Hit: N% chance to slow target"
-	 */
-	context(attrs: IKeyValueMap)
-	var slowEnemyOnHit: Number?
-		get() = attrs.getTyped("slow enemy on hit")
-		set(value) = attrs.setNullable("slow enemy on hit", value)
-	
-	/**
-	 * In-Game: "On Hit: Slow target movement by 40% for Ns"
-	 */
-	context(attrs: IKeyValueMap)
-	var slowEnemyOnHitMajor: Int?
-		get() = attrs.getTyped("slow enemy on hit major")
-		set(value) = attrs.setNullable("slow enemy on hit major", value)
-	
-	/**
-	 * In-Game: "On Hit: One target at a time is Marked-For-Death, causing all damage taken to be mini-crits"
-	 */
-	context(attrs: IKeyValueMap)
-	var markForDeath: Boolean?
-		get() = attrs.getTyped("mark for death", BinaryIntCodec)
-		set(value) = attrs.setNullable("mark for death", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "On Hit: If enemy's belt is at or above eye level, stun them for N seconds"
-	 */
-	context(attrs: IKeyValueMap)
-	var stunWaistHighAirborne: Boolean?
-		get() = attrs.getTyped("mod stun waist high airborne", BinaryIntCodec)
-		set(value) = attrs.setNullable("mod stun waist high airborne", value, BinaryIntCodec)
-	
-	/**
-	 * In-Game: "On Hit: Victim loses up to N% Medigun charge"
-	 */
-	context(attrs: IKeyValueMap)
-	var subtractVictimMedigunChargeOnHit: Int?
-		get() = attrs.getTyped("subtract victim medigun charge on hit")
-		set(value) = attrs.setNullable("subtract victim medigun charge on hit", value)
-	
-	/**
-	 * In-Game: "On Hit: Victim loses up to N% cloak"
-	 */
-	context(attrs: IKeyValueMap)
-	var subtractVictimCloakOnHit: Int?
-		get() = attrs.getTyped("subtract victim cloak on hit")
-		set(value) = attrs.setNullable("subtract victim cloak on hit", value)
-}
-
-
-object RagdollsAttributes {
-	inline operator fun invoke(scope: RagdollsAttributes.() -> Unit) {
-		this.apply(scope)
+		open class MaxAmmoAttributes : BaseCombatWeaponAttributes.AmmoAttributes.MaxAmmoAttributes() 
 	}
-	/**
-	 * In-Game: "Backstab turns victim to ice"
-	 */
-	context(attrs: IKeyValueMap)
-	var freezeBackstabVictim: Boolean?
-		get() = attrs.getTyped("freeze backstab victim", BinaryIntCodec)
-		set(value) = attrs.setNullable("freeze backstab victim", value, BinaryIntCodec)
 	
-	/**
-	 * In-Game: "Imbued with an ancient power"
-	 */
-	context(attrs: IKeyValueMap)
-	var turnToGold: Boolean?
-		get() = attrs.getTyped("turn to gold", BinaryIntCodec)
-		set(value) = attrs.setNullable("turn to gold", value, BinaryIntCodec)
+	open class BuildingsAttributes : BaseCombatWeaponAttributes.BuildingsAttributes() {
+		/**
+		 * In-Game: "Alt-Fire: Use N metal to pick up your targeted building from long range"
+		 * 
+		 * Metal cost to pick up a building at range.
+		 * 
+		 * Restricted to the default rescue ranger range, but can be used by any weapon.
+		 */
+		open val buildingRescueMetalCost: ItemAttributeNamed<Int> = ItemAttributeNamed("engineer building teleporting pickup")
 	
+		override val sentryGun: SentryGunAttributes = SentryGunAttributes()
 	
-	context(attrs: IKeyValueMap)
-	var ragdollsBecomeAsh: Boolean?
-		get() = attrs.getTyped("ragdolls become ash", BinaryIntCodec)
-		set(value) = attrs.setNullable("ragdolls become ash", value, BinaryIntCodec)
+		override val dispenser: DispenserAttributes = DispenserAttributes()
 	
+		override val teleporter: TeleporterAttributes = TeleporterAttributes()
 	
-	context(attrs: IKeyValueMap)
-	var ragdollsPlasmaEffect: Boolean?
-		get() = attrs.getTyped("ragdolls plasma effect", BinaryIntCodec)
-		set(value) = attrs.setNullable("ragdolls plasma effect", value, BinaryIntCodec)
+		open class SentryGunAttributes : BaseCombatWeaponAttributes.BuildingsAttributes.SentryGunAttributes() 
 	
+		open class DispenserAttributes : BaseCombatWeaponAttributes.BuildingsAttributes.DispenserAttributes() 
 	
-	context(attrs: IKeyValueMap)
-	var critOnHardHit: Boolean?
-		get() = attrs.getTyped("crit on hard hit", BinaryIntCodec)
-		set(value) = attrs.setNullable("crit on hard hit", value, BinaryIntCodec)
+		open class TeleporterAttributes : BaseCombatWeaponAttributes.BuildingsAttributes.TeleporterAttributes() 
+	}
+	
+	open class CritsAttributes : BaseCombatWeaponAttributes.CritsAttributes() {
+		/**
+		 * Visible:
+		 * 
+		 * 	- In-Game: "No random critical hits"
+		 * 
+		 * 
+		 * 
+		 * Hidden:
+		 * 
+		 * 	- In-Game: "No random critical hits"
+		 */
+		open val multCritChance: VisHidden<Number> = VisHidden(
+		    ItemAttributeNamed("crit mod disabled"),
+		    ItemAttributeNamed("crit mod disabled hidden")
+		)
+	
+		/**
+		 * In-Game: "Cannot be crit boosted"
+		 * 
+		 * Can't be crit-boosted.
+		 */
+		open val noCritBoost: ItemAttributeNamed<Boolean> = ItemAttributeNamed("no crit boost")
+	
+		/**
+		 * The weapon's "crit players with X condition" stat.
+		 */
+		open val critVsConditions: ItemAttributeNamed<EnumSet<TFCritCondition>> = ItemAttributeNamed("crit vs burning players", EnumSetOrCodec())
+	
+		/**
+		 * In-Game: "100% critical hit vs burning players"
+		 * 
+		 * The weapon's "crit players with X condition" stat.
+		 */
+		open val critVsBurningPlayers: ItemAttributeNamed<EnumSet<TFCritCondition>> = ItemAttributeNamed("crit vs burning players", EnumSetOrCodec())
+	
+		/**
+		 * In-Game: "100% critical hit vs disguised players"
+		 * 
+		 * The weapon's "crit players with X condition" stat.
+		 */
+		open val critVsDisguisedPlayers: ItemAttributeNamed<EnumSet<TFCritCondition>> = ItemAttributeNamed("crit vs disguised players", EnumSetOrCodec())
+	
+		/**
+		 * In-Game: "100% critical hit vs wet players"
+		 */
+		open val critVsWetPlayers: ItemAttributeNamed<Boolean> = ItemAttributeNamed("crit vs wet players")
+	
+		/**
+		 * In-Game: "100% critical hit vs non-burning players"
+		 * 
+		 * Crit against players that DON'T have these conditions.
+		 */
+		open val critVsNonBurningPlayers: ItemAttributeNamed<EnumSet<TFCritCondition>> = ItemAttributeNamed("crit vs non burning players", EnumSetOrCodec())
+	
+		/**
+		 * In-Game: "100% critical hits burning players from behind. Mini-crits burning players from the front."
+		 * 
+		 * On hitting a burning player, crit them from behind or minicrit them otherwise.
+		 */
+		open val axtinguisherProperties: ItemAttributeNamed<Boolean> = ItemAttributeNamed("axtinguisher properties")
+	
+		/**
+		 * In-Game: "Deals crits while the wielder is rocket jumping"
+		 * 
+		 * Critical hit enemies if the player was launched into the air by an explosion.
+		 * 
+		 * Only works when not in Mannpower mode.
+		 */
+		open val critWhileAirborne: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mod crit while airborne")
+	
+		/**
+		 * In-Game: "Mini-crits burning targets and extinguishes them. Damage increases based on remaining duration of afterburn. Killing blows on burning players grant a speed boost."
+		 * 
+		 * Only activates if the weapon deals `DMG_MELEE`.
+		 */
+		open val attackMinicritsAndConsumesBurning: ItemAttributeNamed<Boolean> = ItemAttributeNamed("attack_minicrits_and_consumes_burning")
+	
+		/**
+		 * In-Game: "100% minicrits vs burning players"
+		 * 
+		 * Minicrits if the damage dealt is NOT `DMG_BURN`.
+		 */
+		open val minicritVsBurningPlayer: ItemAttributeNamed<Boolean> = ItemAttributeNamed("minicrit vs burning player")
+	
+		/**
+		 * In-Game: "Mini-crits targets launched airborne by explosions, grapple hooks or rocket packs"
+		 * 
+		 * Mini-crits targets launched airborne by an explosion.
+		 * 
+		 * Only procs when not in Mannpower mode.
+		 */
+		open val minicritAirborne: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mod mini-crit airborne")
+	
+		/**
+		 * In-Game: "Mini-crits targets when fired at their back from close range"
+		 * 
+		 * If true, minicrits targets facing away from the attacker that are within 22.6 HU of the attacker (sqrt 512).
+		 */
+		open val closerangeBackattackMinicrits: ItemAttributeNamed<Boolean> = ItemAttributeNamed("closerange backattack minicrits")
+	
+		/**
+		 * In-Game: "Crits whenever it would normally mini-crit"
+		 */
+		open val minicritsBecomeCrits: ItemAttributeNamed<Boolean> = ItemAttributeNamed("minicrits become crits")
+	
+		/**
+		 * In-Game: "No critical hits vs non-burning players"
+		 * 
+		 * Note: Even prevents criticals when crit-boosted.
+		 */
+		open val noCritVsNonburning: ItemAttributeNamed<Boolean> = ItemAttributeNamed("no crit vs nonburning")
+	
+		/**
+		 * In-Game: "Critical damage is affected by range"
+		 * 
+		 * If true, crits have damage falloff (Ambassador).
+		 */
+		open val critDmgFalloff: ItemAttributeNamed<Boolean> = ItemAttributeNamed("crit_dmg_falloff")
+	
+		/**
+		 * In-Game: "Minicrits whenever it would normally crit"
+		 */
+		open val critsBecomeMinicrits: ItemAttributeNamed<Boolean> = ItemAttributeNamed("crits_become_minicrits")
+	}
+	
+	open class DamageAttributes : BaseCombatWeaponAttributes.DamageAttributes() {
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "+N% damage bonus"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% damage penalty"
+		 * 
+		 * Neutral:
+		 * 
+		 * 	- In-Game: "+N% damage bonus"
+		 * 
+		 * Hidden:
+		 * 
+		 * 	- In-Game: "+N% damage bonus"
+		 */
+		open val multDmg: BonusPenaltyNeutralHidden<Number, ItemAttributeNamed<Number>> = BonusPenaltyNeutralHidden(
+		    ItemAttributeNamed<Number>("damage bonus"),
+		    ItemAttributeNamed<Number>("damage penalty"),
+		    ItemAttributeNamed<Number>("CARD: damage bonus"),
+		    ItemAttributeNamed<Number>("damage bonus HIDDEN"),
+		)
+	
+		/**
+		 * Visible:
+		 * 
+		 * 	- In-Game: "+N% damage vs buildings"
+		 * 
+		 * 
+		 * 
+		 * Hidden:
+		 * 
+		 * 	- In-Game: "N% damage penalty vs buildings"
+		 */
+		open val multDmgVsBuildings: VisHidden<Number> = VisHidden(
+		    ItemAttributeNamed("dmg bonus vs buildings"),
+		    ItemAttributeNamed("dmg penalty vs buildings")
+		)
+	
+		/**
+		 * In-Game: "N% damage vs players"
+		 */
+		open val dmgPenaltyVsPlayers: ItemAttributeNamed<Number> = ItemAttributeNamed("dmg penalty vs players")
+	
+		/**
+		 * In-Game: "N% damage vs non-burning players"
+		 */
+		open val dmgPenaltyVsNonburning: ItemAttributeNamed<Number> = ItemAttributeNamed("dmg penalty vs nonburning")
+	
+		/**
+		 * In-Game: "N% damage bonus vs burning players"
+		 */
+		open val damageBonusVsBurning: ItemAttributeNamed<Number> = ItemAttributeNamed("damage bonus vs burning")
+	
+		/**
+		 * In-Game: "Attacks pierce damage resistance effects and bonuses"
+		 * 
+		 * Damage pierces through all resistances, such as Vaccinator ubercharges and the Battalion's Backup.
+		 */
+		open val dmgPiercesResistsAbsorbs: ItemAttributeNamed<Boolean> = ItemAttributeNamed("dmg pierces resists absorbs")
+	
+		/**
+		 * In-Game: "N% increased damage to your sentry's target"
+		 */
+		open val damageBonusBulletVsSentryTarget: ItemAttributeNamed<Number> = ItemAttributeNamed("damage bonus bullet vs sentry target")
+	
+		/**
+		 * In-Game: "N% damage on body shot"
+		 * 
+		 * Multiplier applied to bodyshot damage.
+		 */
+		open val damagePenaltyOnBodyshot: ItemAttributeNamed<Number> = ItemAttributeNamed("damage penalty on bodyshot")
+	
+		override val alien: AlienAttributes = AlienAttributes()
+	
+		open class AlienAttributes : BaseCombatWeaponAttributes.DamageAttributes.AlienAttributes() 
+	}
+	
+	open class DemoChargeAttributes : BaseCombatWeaponAttributes.DemoChargeAttributes() {
+		/**
+		 * In-Game: "Melee hits refill  N% of your charge meter."
+		 * 
+		 * Restores demoman shield charge on hit.
+		 */
+		open val chargeMeterOnHit: ItemAttributeNamed<Number> = ItemAttributeNamed("charge meter on hit")
+	
+		/**
+		 * In-Game: "Ammo boxes collected also give Charge"
+		 * 
+		 * If true, and player has a demoman charge meter, add charge based on ammo pack size.
+		 */
+		open val ammoPacksGiveDemoknightCharge: ItemAttributeNamed<Boolean> = ItemAttributeNamed("ammo gives charge")
+	
+		/**
+		 * Default is 0.45f, and this is a multiplier applied to it.
+		 */
+		override val multChargeTurnControl: ChargeTurnControlAttributes = ChargeTurnControlAttributes()
+	
+		open class ChargeTurnControlAttributes : BaseCombatWeaponAttributes.DemoChargeAttributes.ChargeTurnControlAttributes(), ItemAttribute<Number> 
+	}
+	
+	open class FiringAttributes : BaseCombatWeaponAttributes.FiringAttributes() {
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "Hold Fire to load up to three rockets Release Fire to unleash the barrage"
+		 * 
+		 * Penalty:
+		 */
+		open val autoFiresFullClip: BonusPenalty<Boolean> = BonusPenalty(
+		    ItemAttributeNamed("auto fires full clip"),
+		    ItemAttributeNamed("auto fires full clip penalty"),
+		)
+	
+		open val autoFiresFullClipAllAtOnce: ItemAttributeNamed<Boolean> = ItemAttributeNamed("auto fires full clip all at once")
+	
+		open val autoFiresWhenFull: ItemAttributeNamed<Boolean> = ItemAttributeNamed("auto fires when full")
+	
+		/**
+		 * In-Game: "Overloading the chamber will cause a misfire"
+		 * 
+		 * Deals damage to the player when overloaded.
+		 */
+		open val canOverload: ItemAttributeNamed<Boolean> = ItemAttributeNamed("can overload")
+	
+		open val fireRate: FireRateAttributes = FireRateAttributes()
+	
+		open class FireRateAttributes : IBlockScoped {
+			/**
+			 * Bonus:
+			 * 
+			 * 	- In-Game: "+N% faster firing speed"
+			 * 
+			 * Penalty:
+			 * 
+			 * 	- In-Game: "N% slower firing speed"
+			 * 
+			 * Neutral:
+			 * 
+			 * 	- In-Game: "+N% faster melee attack speed"
+			 * 
+			 * Hidden:
+			 */
+			open val multPostFireDelay: BonusPenaltyNeutralHidden<Number, BonusPenalty<Number>> = BonusPenaltyNeutralHidden(
+			    ItemAttributeNamed<Number>("fire rate bonus"),
+			    ItemAttributeNamed<Number>("fire rate penalty"),
+			    ItemAttributeNamed<Number>("melee attack rate bonus"),
+			    BonusPenalty(
+			        ItemAttributeNamed<Number>("fire rate bonus HIDDEN"),
+			        ItemAttributeNamed<Number>("fire rate penalty HIDDEN"),
+			    ),
+			)
+		}
+	}
+	
+	open class HealthAndHealingAttributes : BaseCombatWeaponAttributes.HealthAndHealingAttributes() {
+		/**
+		 * In-Game: "Blocks healing while in use"
+		 * 
+		 * Prevents mediguns/dispensers from targeting you and crossbow bolts from healing you while the weapon is active.
+		 */
+		override val weaponBlocksHealing: ItemAttributeNamed<Boolean> get() = super.weaponBlocksHealing
+	
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "+N health regenerated per second on wearer"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N health drained per second on wearer"
+		 */
+		open val activeItemHealthRegen: BonusPenalty<Int> = BonusPenalty(
+		    ItemAttributeNamed("active health regen"),
+		    ItemAttributeNamed("active health degen"),
+		)
+	
+		/**
+		 * In-Game: "+N% ÜberCharge rate for the medic healing you This effect does not work in the respawn room"
+		 * 
+		 * Multiplier applied to your healer's ubercharge rate.
+		 * 
+		 * NOTE: Only applied if user is outside of the respawn room.
+		 */
+		open val uberchargeRateBonusForHealer: ItemAttributeNamed<Number> = ItemAttributeNamed("ubercharge rate bonus for healer")
+	
+		/**
+		 * In-Game: "On Hit: Gain up to +N health per attack"
+		 * 
+		 * Maximum amount of health that can be gained from an AoE damage source.
+		 * 
+		 * Health received is multiplied by `damage dealt / base damage of the weapon`, to a max of 100% of the defined value.
+		 */
+		open val healOnHit_radial: ItemAttributeNamed<Int> = ItemAttributeNamed("health on radius damage")
+	
+		/**
+		 * In-Game: "N% health from healers on wearer"
+		 * 
+		 * Attribute class is a flat multiplier applied to health from healers while weapon is active.
+		 */
+		open val multHealthFromHealersWhileActive: ItemAttributeNamed<Number> = ItemAttributeNamed("mult_health_fromhealers_penalty_active")
+	
+		/**
+		 * In-Game: "N% Overheal build rate."
+		 * 
+		 * Checked on the player that is healing an entity.
+		 */
+		open val multOverhealFillRate: ItemAttributeNamed<Number> = ItemAttributeNamed("overheal fill rate reduced")
+	
+		/**
+		 * In-Game: "N% less healing from Medic sources"
+		 * 
+		 * Applies to all non-dispenser forms of healing that apply the `TF_COND_HEAL_BUFF` status.
+		 */
+		override val multHealingFromMedics: ItemAttributeNamed<Number> get() = super.multHealingFromMedics
+	
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "+N% bonus healing from all sources"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% less healing from all sources"
+		 */
+		open val multHealingReceived: BonusPenalty<Number> = BonusPenalty(
+		    ItemAttributeNamed("healing received bonus"),
+		    ItemAttributeNamed("healing received penalty"),
+		)
+	
+		/**
+		 * In-Game: "Maximum health is drained while item is active"
+		 * 
+		 * Maximum health decrease per tick while weapon is active. (Gloves of Running Urgently/Eviction Notice).
+		 */
+		open val maxHealthDrainedWhileActive: ItemAttributeNamed<Number> = ItemAttributeNamed("mod_maxhealth_drain_rate")
+	
+		/**
+		 * Amount of health regenerated per regen tick.  Scales by the amount of time since the player last took damage in non-MvM modes.
+		 */
+		override val healthRegenPerSecond: AddHealthRegenAttributes = AddHealthRegenAttributes()
+	
+		/**
+		 * Additive maximum health increase. Influences the player's overheal cap.
+		 */
+		override val addMaxHealth: AddMaxhealthAttributes = AddMaxhealthAttributes()
+	
+		open class AddHealthRegenAttributes : BaseCombatWeaponAttributes.HealthAndHealingAttributes.AddHealthRegenAttributes(), ItemAttribute<Int> 
+	
+		open class AddMaxhealthAttributes : BaseCombatWeaponAttributes.HealthAndHealingAttributes.AddMaxhealthAttributes(), ItemAttribute<Int> 
+	}
+	
+	open class KnockbackReceivedAttributes : BaseCombatWeaponAttributes.KnockbackReceivedAttributes() {
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "+N% self damage force"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% self damage force"
+		 */
+		open val multDmgselfPushForce: BonusPenalty<Number> = BonusPenalty(
+		    ItemAttributeNamed("self dmg push force increased"),
+		    ItemAttributeNamed("self dmg push force decreased"),
+		)
+	
+		/**
+		 * Attribute class is a flat multiplier applied to push force received from damage.
+		 */
+		open val damageForceReduction: DamageForceReductionAttributes = DamageForceReductionAttributes()
+	
+		open class DamageForceReductionAttributes : IBlockScoped {
+			/**
+			 * In-Game: "N% reduction in push force taken from damage"
+			 * 
+			 * Attribute class is a flat multiplier applied to push force received from damage.
+			 */
+			open val damageForceReduction: ItemAttributeNamed<Number> = ItemAttributeNamed("damage force reduction")
+	
+			/**
+			 * In-Game: "N% increase in push force taken from damage"
+			 * 
+			 * Attribute class is a flat multiplier applied to push force received from damage.
+			 */
+			open val damageForceIncrease: ItemAttributeNamed<Number> = ItemAttributeNamed("damage force increase")
+	
+			/**
+			 * In-Game: "N% increase in push force taken from damage"
+			 * 
+			 * Attribute class is a flat multiplier applied to push force received from damage.
+			 */
+			open val damageForceIncreaseHidden: ItemAttributeNamed<Number> = ItemAttributeNamed("damage force increase hidden")
+	
+			/**
+			 * In-Game: "Increase in push force taken from damage and airblast"
+			 * 
+			 * Attribute class is a flat multiplier applied to push force received from damage.
+			 */
+			open val damageForceIncreaseText: ItemAttributeNamed<Number> = ItemAttributeNamed("damage force increase text")
+		}
+	}
+	
+	open class MetaAttributes : BaseCombatWeaponAttributes.MetaAttributes() {
+		/**
+		 * What "Strange Part" kills with this weapon should contribute to.
+		 */
+		open val killEaterKillType: ItemAttributeNamed<Int> = ItemAttributeNamed("kill eater kill type")
+	
+		override val killfeed: KillfeedAttributes = KillfeedAttributes()
+	
+		open val viewmodel: ViewmodelAttributes = ViewmodelAttributes()
+	
+		override val items: ItemsAttributes = ItemsAttributes()
+	
+		override val particles: ParticlesAttributes = ParticlesAttributes()
+	
+		override val noisemakers: NoisemakersAttributes = NoisemakersAttributes()
+	
+		override val player: PlayerAttributes = PlayerAttributes()
+	
+		override val gameplay: GameplayAttributes = GameplayAttributes()
+	
+		open class KillfeedAttributes : BaseCombatWeaponAttributes.MetaAttributes.KillfeedAttributes() {
+			open val isGigerCounter: ItemAttributeNamed<Boolean> = ItemAttributeNamed("is giger counter")
+	
+			/**
+			 * Sets killfeed background gold.
+			 */
+			open val isAustraliumItem: ItemAttributeNamed<Boolean> = ItemAttributeNamed("is australium item")
+	
+			/**
+			 * In-Game: "Imbued with an ancient power"
+			 * 
+			 * Sets killfeed background gold.
+			 */
+			open val turnToGold: ItemAttributeNamed<Boolean> = ItemAttributeNamed("turn to gold")
+	
+			/**
+			 * In-Game: "Silent Killer: No attack noise from backstabs"
+			 * 
+			 * Kills will not show up in the killfeed.
+			 */
+			open val silentKiller: ItemAttributeNamed<Boolean> = ItemAttributeNamed("silent killer")
+		}
+	
+		open class ViewmodelAttributes : IBlockScoped {
+			open val weaponAllowInspect: ItemAttributeNamed<Boolean> = ItemAttributeNamed("weapon_allow_inspect")
+	
+			open val weaponStattrakModuleScale: ItemAttributeNamed<Number> = ItemAttributeNamed("weapon_stattrak_module_scale")
+	
+			open val minViewmodelOffset: ItemAttributeNamed<String> = ItemAttributeNamed("min_viewmodel_offset")
+		}
+	
+		open class ItemsAttributes : BaseCombatWeaponAttributes.MetaAttributes.ItemsAttributes() 
+	
+		open class ParticlesAttributes : BaseCombatWeaponAttributes.MetaAttributes.ParticlesAttributes() 
+	
+		open class NoisemakersAttributes : BaseCombatWeaponAttributes.MetaAttributes.NoisemakersAttributes() 
+	
+		open class PlayerAttributes : BaseCombatWeaponAttributes.MetaAttributes.PlayerAttributes() 
+	
+		open class GameplayAttributes : BaseCombatWeaponAttributes.MetaAttributes.GameplayAttributes() 
+	}
+	
+	open class MeterAttributes : BaseCombatWeaponAttributes.MeterAttributes() {
+		/**
+		 * In-Game: "+N% increase in recharge rate"
+		 * 
+		 * For things like throwable recharge timers, jetpack charging, etc: how much it recharges per second.
+		 */
+		open val effectBarRechargeRateIncreased: ItemAttributeNamed<Number> = ItemAttributeNamed("effect bar recharge rate increased")
+	
+		/**
+		 * Only works on Engineer and Heavy.
+		 * 
+		 * On Engineer, adds all damage dealt to the rage meter.
+		 * 
+		 * On Heavy, adds `0.22` * the damage to the meter, and reduces damage by 50% while the meter is draining.
+		 */
+		override val generateRageOnDmg: GenerateRageOnDmgAttributes = GenerateRageOnDmgAttributes()
+	
+		open class GenerateRageOnDmgAttributes : BaseCombatWeaponAttributes.MeterAttributes.GenerateRageOnDmgAttributes(), ItemAttribute<Boolean> 
+	}
+	
+	open class MovementAttributes : BaseCombatWeaponAttributes.MovementAttributes() {
+		/**
+		 * In-Game: "+N% greater jump height when active"
+		 * 
+		 * Only takes effect while this weapon is active.
+		 */
+		open val increasedJumpHeightFromWeapon: ItemAttributeNamed<Number> = ItemAttributeNamed("increased jump height from weapon")
+	
+		/**
+		 * In-Game: "Grants Triple Jump while deployed. Melee attacks mini-crit while airborne."
+		 * 
+		 * If greater than 0, attacks minicrit while airborne.
+		 * 
+		 * Only procs on Scout.
+		 */
+		open val airDashCount: ItemAttributeNamed<Int> = ItemAttributeNamed("air dash count")
+	
+		override val moveSpeed: MoveSpeedAttributes = MoveSpeedAttributes()
+	
+		override val multJumpHeight: ModJumpHeightAttributes = ModJumpHeightAttributes()
+	
+		open class MoveSpeedAttributes : BaseCombatWeaponAttributes.MovementAttributes.MoveSpeedAttributes() {
+			/**
+			 * Multiplier applied to movement speed scaled by ubercharge percentage.
+			 * 
+			 * Only works if the player using this item is a Medic with a Medigun.
+			 */
+			open val moveSpeedBonusResourceLevel: ItemAttributeNamed<Number> = ItemAttributeNamed("move speed bonus resource level")
+	
+			/**
+			 * In-Game: "+N% faster move speed on wearer"
+			 * 
+			 * Multiplier applied to player movement speed only while this is the active weapon.
+			 */
+			open val multPlayerMovespeedActive: ItemAttributeNamed<Number> = ItemAttributeNamed("mult_player_movespeed_active")
+	
+			/**
+			 * Only applies to players that have TF_COND_AIMING.
+			 * 
+			 * If Heavy, default aiming movespeed is 110.
+			 * 
+			 * Else if player is using a compound bow, 160.
+			 * 
+			 * Else 80.
+			 */
+			override val multPlayerAimingMovespeed: MultPlayerAimingMovespeedAttributes = MultPlayerAimingMovespeedAttributes()
+	
+			override val multMoveSpeed: MultPlayerMovespeedAttributes = MultPlayerMovespeedAttributes()
+	
+			open class MultPlayerAimingMovespeedAttributes : BaseCombatWeaponAttributes.MovementAttributes.MoveSpeedAttributes.MultPlayerAimingMovespeedAttributes() 
+	
+			open class MultPlayerMovespeedAttributes : BaseCombatWeaponAttributes.MovementAttributes.MoveSpeedAttributes.MultPlayerMovespeedAttributes(), ItemAttribute<Number> 
+		}
+	
+		open class ModJumpHeightAttributes : BaseCombatWeaponAttributes.MovementAttributes.ModJumpHeightAttributes(), ItemAttribute<Number> 
+	}
+	
+	open class HeadsAttributes : BaseCombatWeaponAttributes.HeadsAttributes() 
+	
+	open class OnHitAttributes : BaseCombatWeaponAttributes.OnHitAttributes() {
+		/**
+		 * In-Game: "+N% cloak on hit"
+		 * 
+		 * Adds this amount of cloak on hit.
+		 * 
+		 * Only procs on Spy.
+		 */
+		open val addCloak: ItemAttributeNamed<Int> = ItemAttributeNamed("add cloak on hit")
+	
+		/**
+		 * In-Game: "On Hit: damage dealt is returned as ammo"
+		 * 
+		 * Gain ammo equivalent to damage dealt on hit.
+		 */
+		open val addOnhitAddammo: ItemAttributeNamed<Boolean> = ItemAttributeNamed("add onhit addammo")
+	
+		/**
+		 * In-Game: "On Hit Spy: Reveal cloaked Spy"
+		 */
+		open val revealCloakedVictim: ItemAttributeNamed<Boolean> = ItemAttributeNamed("reveal cloaked victim on hit")
+	
+		/**
+		 * In-Game: "On Hit Spy: Reveal disguised Spy"
+		 */
+		open val revealDisguisedVictim: ItemAttributeNamed<Boolean> = ItemAttributeNamed("reveal disguised victim on hit")
+	
+		/**
+		 * Add this amount of health on hit.
+		 */
+		open val addOnhitAddhealth: AddOnhitAddhealthAttributes = AddOnhitAddhealthAttributes()
+	
+		/**
+		 * In-Game: "On Hit: Gain a speed boost"
+		 * 
+		 * Just does `addcond(SPEED_BOOST, speed_boost_on_hit)`.
+		 */
+		open val speedBoost: ItemAttributeNamed<Int> = ItemAttributeNamed("speed_boost_on_hit")
+	
+		/**
+		 * In-Game: "On Hit: N% ÜberCharge added"
+		 * 
+		 * Only procs if on a Medic.
+		 */
+		open val addUberCharge: ItemAttributeNamed<Number> = ItemAttributeNamed("add uber charge on hit")
+	
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "N% rage gained on hit"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% rage lost on hit"
+		 */
+		open val rage: BonusPenalty<Int> = BonusPenalty(
+		    ItemAttributeNamed("mod rage on hit bonus"),
+		    ItemAttributeNamed("mod rage on hit penalty"),
+		)
+	
+		/**
+		 * In-Game: "On Hit: Builds Boost Run speed increased with Boost"
+		 * 
+		 * Gain Scout's "hype" meter on hit.
+		 * 
+		 * This exists for everything, but specifically modifies Scout's "hype" meter, which is only used for the Soda Popper and Baby Face's Blaster.
+		 */
+		open val boostOnDamage: ItemAttributeNamed<Boolean> = ItemAttributeNamed("boost on damage")
+	
+		/**
+		 * Knockback rage on enemy if you're a heavy and your rage is draining.
+		 */
+		open val generateRageOnDmg: GenerateRageOnDmgAttributes = GenerateRageOnDmgAttributes()
+	
+		/**
+		 * In-Game: "On Hit: One target at a time is Marked-For-Death, causing all damage taken to be mini-crits"
+		 */
+		open val markForDeath: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mark for death")
+	
+		/**
+		 * In-Game: "On Hit: If enemy's belt is at or above eye level, stun them for N seconds"
+		 * 
+		 * Stun airborne targets.
+		 */
+		open val stunWaistHighAirborne: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mod stun waist high airborne")
+	
+		/**
+		 * In-Game: "On Hit: Victim loses up to N% Medigun charge"
+		 * 
+		 * Percentage as an int, e.g. `25` = 25% = 0.25.
+		 * 
+		 * Drain scaled over distance.
+		 */
+		open val subtractVictimMedigunCharge: ItemAttributeNamed<Int> = ItemAttributeNamed("subtract victim medigun charge on hit")
+	
+		/**
+		 * In-Game: "On Hit: Victim loses up to N% cloak"
+		 * 
+		 * Subtracts an actual value.
+		 * 
+		 * Drain still scaled over distance.
+		 */
+		open val subtractVictimCloak: ItemAttributeNamed<Int> = ItemAttributeNamed("subtract victim cloak on hit")
+	
+		/**
+		 * In-Game: "On Hit: N% chance to slow target"
+		 * 
+		 * Chance (out of `1.0`) to reduce enemy's speed for 0.2 seconds. Calculation uses the distance from the target, from -60% speed when < 512 HU from the target to -0% speed at 1536 HU from the target.
+		 */
+		open val slowEnemy: ItemAttributeNamed<Number> = ItemAttributeNamed("slow enemy on hit")
+	
+		/**
+		 * In-Game: "On Hit: Slow target movement by 40% for Ns"
+		 * 
+		 * Amount of time to slow the enemy's movespeed by 40%.
+		 */
+		open val slowEnemyMajor: ItemAttributeNamed<Duration> = ItemAttributeNamed("slow enemy on hit major")
+	
+		/**
+		 * In-Game: "Syringes deliver a highly concentrated dose of Mad Milk. Duration increases per hit to a max of 4 seconds."
+		 * 
+		 * Applies Mad Milk with a duration of 4 seconds, and each subsequent hit on the same target adds 0.5 seconds to the duration.
+		 */
+		open val madMilkSyringes: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mad milk syringes")
+	
+		/**
+		 * In-Game: "Stuns enemies who are also wielding this weapon"
+		 */
+		open val stunEnemiesWieldingSameWeapon: ItemAttributeNamed<Boolean> = ItemAttributeNamed("stun enemies wielding same weapon")
+	
+		/**
+		 * In-Game: "All players connected via Medigun beams are hit"
+		 * 
+		 * Damage all players connected to the target by medigun beams.
+		 */
+		open val damageAllConnected: ItemAttributeNamed<Boolean> = ItemAttributeNamed("damage all connected")
+	
+		/**
+		 * Apply this amount of z velocity to players hit with this weapon.
+		 */
+		open val applyZVelocityOnDamage: ItemAttributeNamed<Number> = ItemAttributeNamed("apply z velocity on damage")
+	
+		/**
+		 * Apply this amount of velocity in the direction you're facing to players hit with this weapon.
+		 */
+		open val applyLookVelocityOnDamage: ItemAttributeNamed<Number> = ItemAttributeNamed("apply look velocity on damage")
+	
+		/**
+		 * Push force applied to target when hitting an enemy.
+		 * 
+		 * Scales by range, to a minimum of 50% of the given value.
+		 */
+		open val damageBlastPush: ItemAttributeNamed<Number> = ItemAttributeNamed("damage blast push")
+	
+		/**
+		 * In-Game: "On Hit: Bleed for N seconds"
+		 * 
+		 * Apply bleed on hit.
+		 * 
+		 * Value is a time in seconds.
+		 */
+		open val bleedingDuration: ItemAttributeNamed<Number> = ItemAttributeNamed("bleeding duration")
+	
+		override val falling: FallingAttributes = FallingAttributes()
+	
+		open class AddOnhitAddhealthAttributes : IBlockScoped {
+			/**
+			 * In-Game: "On Hit: Gain up to +N health"
+			 * 
+			 * Add this amount of health on hit.
+			 */
+			open val healOnHitForRapidfire: ItemAttributeNamed<Int> = ItemAttributeNamed("heal on hit for rapidfire")
+	
+			/**
+			 * In-Game: "On Hit: N health"
+			 * 
+			 * Add this amount of health on hit.
+			 */
+			open val selfdmgOnHitForRapidfire: ItemAttributeNamed<Int> = ItemAttributeNamed("selfdmg on hit for rapidfire")
+	
+			/**
+			 * In-Game: "On Hit: Gain up to +N health"
+			 * 
+			 * Add this amount of health on hit.
+			 */
+			open val healOnHitForSlowfire: ItemAttributeNamed<Int> = ItemAttributeNamed("heal on hit for slowfire")
+	
+			/**
+			 * In-Game: "On Hit: N health"
+			 * 
+			 * Add this amount of health on hit.
+			 */
+			open val selfdmgOnHitForSlowfire: ItemAttributeNamed<Int> = ItemAttributeNamed("selfdmg on hit for slowfire")
+		}
+	
+		open class GenerateRageOnDmgAttributes : IBlockScoped, ItemAttribute<Boolean> {
+			/**
+			 * In-Game: "Generate Rage by dealing damage.  When fully charged, press the Special-Attack key to activate knockback"
+			 * 
+			 * Knockback rage on enemy if you're a heavy and your rage is draining.
+			 */
+			open val standard: ItemAttributeNamed<Boolean> = ItemAttributeNamed("generate rage on damage")
+	
+			/**
+			 * In-Game: "Generate building rescue energy on damage"
+			 * 
+			 * Knockback rage on enemy if you're a heavy and your rage is draining.
+			 */
+			open val buildingRescue: ItemAttributeNamed<Boolean> = ItemAttributeNamed("engineer rage on dmg")
+	
+			context(attrs: IAttributeContainer)
+			override fun set(value: Boolean?) {
+			    standard.set(value)
+			}
+	
+			context(attrs: IAttributeContainer)
+			override fun get(): Boolean? {
+			    return standard.get()
+			}
+	
+			override fun serialize(value: Boolean?): IVDFRepresentableKeyValue {
+			    return standard.serialize(value)
+			}
+		}
+	
+		open class FallingAttributes : BaseCombatWeaponAttributes.OnHitAttributes.FallingAttributes() 
+	}
+	
+	open class OnKillAttributes : BaseCombatWeaponAttributes.OnKillAttributes() {
+		/**
+		 * In-Game: "On Kill: N seconds of 100% critical chance"
+		 * 
+		 * Seconds of crit-boost gained on kill.
+		 * 
+		 * Note: actual time is `this + 1`.
+		 */
+		open val critboost: ItemAttributeNamed<Int> = ItemAttributeNamed("critboost on kill")
+	
+		/**
+		 * In-Game: "On Kill: Gain Mini-crits for N seconds."
+		 * 
+		 * Seconds of minicrit-boost gained on kill.
+		 * 
+		 * Note: actual time is `this + 1`.
+		 */
+		open val minicritboost: ItemAttributeNamed<Int> = ItemAttributeNamed("minicritboost on kill")
+	
+		/**
+		 * In-Game: "On Kill: Gain N% of base health on kill"
+		 * 
+		 * Percentage of health to be restored upon killing an enemy. (e.g. `25` is 25%).
+		 * 
+		 * Post-heal player health value is capped at 1.5x the player's normal max health.
+		 * 
+		 * Negative values are ignored.
+		 */
+		open val restoreHealthPercent: ItemAttributeNamed<Int> = ItemAttributeNamed("restore health on kill")
+	
+		/**
+		 * In-Game: "+N health restored on kill"
+		 * 
+		 * Restores this flat amount of health on killing an enemy. Post-heal player health value is capped at the player's maximum overheal.
+		 * 
+		 * Negative values are NOT ignored.
+		 */
+		open val restoreHealthFlat: ItemAttributeNamed<Int> = ItemAttributeNamed("heal on kill")
+	
+		/**
+		 * In-Game: "Gain a speed boost on kill"
+		 */
+		open val speedBoost: ItemAttributeNamed<Int> = ItemAttributeNamed("speed_boost_on_kill")
+	
+		/**
+		 * In-Game: "Exorcism"
+		 * 
+		 * Exorcism spell effect.
+		 */
+		open val spellHalloweenDeathGhosts: ItemAttributeNamed<Boolean> = ItemAttributeNamed("SPELL: Halloween death ghosts")
+	}
+	
+	open class ProjectilesAttributes : IBlockScoped {
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "N% splash damage fall off"
+		 * 
+		 * Penalty:
+		 */
+		open val multDmgFalloff: BonusPenalty<Number> = BonusPenalty(
+		    ItemAttributeNamed("dmg falloff decreased"),
+		    ItemAttributeNamed("dmg falloff increased"),
+		)
+	
+		/**
+		 * How many players your "projectile" (*including bullets*) should penetrate.
+		 */
+		open val penetration: ProjectilePenetrationAttributes = ProjectilePenetrationAttributes()
+	
+		/**
+		 * Note: "Projectile" includes bullets.
+		 */
+		open val centerfire: ItemAttributeNamed<Boolean> = ItemAttributeNamed("centerfire projectile")
+	
+		/**
+		 * In-Game: "+N degrees random projectile deviation"
+		 * 
+		 * Does not include bullets.
+		 */
+		open val spreadAnglePenalty: ItemAttributeNamed<Number> = ItemAttributeNamed("projectile spread angle penalty")
+	
+		open val bullets: BulletsAttributes = BulletsAttributes()
+	
+		open class ProjectilePenetrationAttributes : IBlockScoped, ItemAttribute<Int> {
+			/**
+			 * In-Game: "Projectiles penetrate enemy players"
+			 * 
+			 * How many players your "projectile" (*including bullets*) should penetrate.
+			 */
+			open val projectiles: ItemAttributeNamed<Int> = ItemAttributeNamed("projectile penetration")
+	
+			/**
+			 * In-Game: "Bullets penetrate +N enemies"
+			 * 
+			 * How many players your "projectile" (*including bullets*) should penetrate.
+			 */
+			open val bullets: ItemAttributeNamed<Int> = ItemAttributeNamed("projectile penetration heavy")
+	
+			context(attrs: IAttributeContainer)
+			override fun set(value: Int?) {
+			    projectiles.set(value)
+			}
+	
+			context(attrs: IAttributeContainer)
+			override fun get(): Int? {
+			    return projectiles.get()
+			}
+	
+			override fun serialize(value: Int?): IVDFRepresentableKeyValue {
+			    return projectiles.serialize(value)
+			}
+		}
+	
+		open class BulletsAttributes : IBlockScoped {
+			/**
+			 * In-Game: "+N% bullets per shot"
+			 */
+			open val modBulletsPerShot: ItemAttributeNamed<Number> = ItemAttributeNamed("bullets per shot bonus")
+	
+			/**
+			 * In-Game: "Fires tracer rounds"
+			 * 
+			 * Note: Sniper rage forcibly draws a tracer regardless of this setting.
+			 * 
+			 * Used when firing bullets.
+			 */
+			open val sniperFiresTracer: ItemAttributeNamed<Boolean> = ItemAttributeNamed("sniper fires tracer")
+	
+			/**
+			 * In-Game: "Fires tracer rounds"
+			 * 
+			 * Same as `sniper_fires_tracer`.
+			 */
+			open val sniperFiresTracerHidden: ItemAttributeNamed<Boolean> = ItemAttributeNamed("sniper fires tracer HIDDEN")
+	
+			/**
+			 * In-Game: "On Full Charge: Projectiles penetrate players"
+			 */
+			open val penetratesWhenFullyCharged: ItemAttributeNamed<Boolean> = ItemAttributeNamed("sniper penetrate players when charged")
+	
+			/**
+			 * In-Game: "Increased headshot explosion radius and damage to nearby enemies"
+			 * 
+			 * Only applies if in a gamemode with upgrades, but applies to all headshots.
+			 * 
+			 * Also applies to any hitscan weapon with a `jarate_time` attribute that hit the head.
+			 */
+			open val explosiveHeadshotLevel: ItemAttributeNamed<Int> = ItemAttributeNamed("explosive sniper shot")
+		}
+	}
+	
+	open class ReloadingAttributes : IBlockScoped {
+		/**
+		 * Bonus:
+		 * 
+		 * 	- In-Game: "N% faster reload time"
+		 * 
+		 * Penalty:
+		 * 
+		 * 	- In-Game: "N% slower reload time"
+		 */
+		open val multReloadTime: BonusPenalty<Number> = BonusPenalty(
+		    ItemAttributeNamed("Reload time decreased"),
+		    ItemAttributeNamed("Reload time increased"),
+		)
+	
+		/**
+		 * In-Game: "N% slower reload time"
+		 */
+		open val reloadTimeIncreasedHidden: ItemAttributeNamed<Number> = ItemAttributeNamed("reload time increased hidden")
+	
+		/**
+		 * In-Game: "+N% faster reload time"
+		 * 
+		 * This is what's used for weapons that draw directly from reserve ammo, like the flare gun and sniper rifle.
+		 */
+		open val fasterReloadRate: ItemAttributeNamed<Number> = ItemAttributeNamed("faster reload rate")
+	
+		/**
+		 * Halloween reload time multiplier.
+		 * 
+		 * Checked on player.
+		 */
+		open val halloweenReloadTimeDecreased: ItemAttributeNamed<Number> = ItemAttributeNamed("halloween reload time decreased")
+	
+		/**
+		 * In-Game: "N% faster reload time while being healed"
+		 */
+		open val reloadTimeDecreasedWhileHealed: ItemAttributeNamed<Number> = ItemAttributeNamed("reload time decreased while healed")
+	}
+	
+	open class ResistanceAttributes : BaseCombatWeaponAttributes.ResistanceAttributes() {
+		/**
+		 * In-Game: "On Hit by Fire: Fireproof for 1 second and Afterburn immunity for N seconds"
+		 * 
+		 * Addcond parameter.
+		 */
+		open val becomeFireproofOnHitByFire: ItemAttributeNamed<Number> = ItemAttributeNamed("become fireproof on hit by fire")
+	
+		/**
+		 * In-Game: "N% damage vulnerability on wearer"
+		 */
+		open val multDmgtakenActive: ItemAttributeNamed<Number> = ItemAttributeNamed("mult_dmgtaken_active")
+	
+		/**
+		 * In-Game: "+N% damage from melee sources while active"
+		 * 
+		 * Multiplier applied to incoming melee damage.
+		 */
+		open val dmgFromMeleeIncreased: ItemAttributeNamed<Number> = ItemAttributeNamed("dmg from melee increased")
+	
+		/**
+		 * In-Game: "N% damage from ranged sources while active"
+		 * 
+		 * Multiplier applied to incoming blast, bullet, buckshot, ignite, and sonic damage.
+		 */
+		open val dmgFromRangedReduced: ItemAttributeNamed<Number> = ItemAttributeNamed("dmg from ranged reduced")
+	
+		/**
+		 * In-Game: "No self inflicted blast damage taken"
+		 * 
+		 * If set to 2, do not take self-damage from any explosives.
+		 * 
+		 * If set to 1, only don't take self-damage if the weapon dealing the damage deals "sticky jumper" damage. (`TF_DMG_CUSTOM_PRACTICE_STICKY`).
+		 * 
+		 * If not 0, forces the "whistling" sound to play when rocket jumping.
+		 */
+		open val noSelfBlastDmg: ItemAttributeNamed<Int> = ItemAttributeNamed("no self blast dmg")
+	
+		/**
+		 * In-Game: "+N% damage to self"
+		 * 
+		 * Multiplier applied to blast damage taken from an explosion caused by said entity.
+		 */
+		open val blastDmgToSelfIncreased: ItemAttributeNamed<Number> = ItemAttributeNamed("blast dmg to self increased")
+	
+		/**
+		 * In-Game: "+N% fire damage resistance while deployed"
+		 * 
+		 * Resist this proportion of fire damage only while this weapon is active.
+		 */
+		open val dmgTakenFromFireReducedOnActive: ItemAttributeNamed<Number> = ItemAttributeNamed("dmg taken from fire reduced on active")
+	
+		/**
+		 * In-Game: "+N% damage vulnerability while active"
+		 * 
+		 * Increases damage taken while minicrit-boosted by Crit-a-Cola, Buffalo Steak, etc.
+		 */
+		open val energyBuffDmgTakenMultiplier: ItemAttributeNamed<Number> = ItemAttributeNamed("energy buff dmg taken multiplier")
+	
+		/**
+		 * In-Game: "The wearer cannot be killed by headshots"
+		 * 
+		 * When a headshot would kill you, reduce health to 1.
+		 */
+		open val setBonusNoDeathFromHeadshots: ItemAttributeNamed<Boolean> = ItemAttributeNamed("SET BONUS: no death from headshots")
+	
+		override val multDmgTakenCrits: MultDmgtakenFromCritAttributes = MultDmgtakenFromCritAttributes()
+	
+		override val multDmgTakenFire: MultDmgtakenFromFireAttributes = MultDmgtakenFromFireAttributes()
+	
+		override val multDmgTakenBullets: MultDmgtakenFromBulletsAttributes = MultDmgtakenFromBulletsAttributes()
+	
+		override val vaccinator: VaccinatorAttributes = VaccinatorAttributes()
+	
+		open class MultDmgtakenFromCritAttributes : BaseCombatWeaponAttributes.ResistanceAttributes.MultDmgtakenFromCritAttributes(), ItemAttribute<Number> 
+	
+		open class MultDmgtakenFromFireAttributes : BaseCombatWeaponAttributes.ResistanceAttributes.MultDmgtakenFromFireAttributes(), ItemAttribute<Number> 
+	
+		open class MultDmgtakenFromBulletsAttributes : BaseCombatWeaponAttributes.ResistanceAttributes.MultDmgtakenFromBulletsAttributes(), ItemAttribute<Number> 
+	
+		open class VaccinatorAttributes : BaseCombatWeaponAttributes.ResistanceAttributes.VaccinatorAttributes() 
+	}
+	
+	open class RevengeCritsAttributes : IBlockScoped {
+		/**
+		 * In-Game: "Gives one guaranteed critical hit for each building destroyed with your sapper attached or backstab kill"
+		 * 
+		 * Weapon supports revenge crits if this, `extinguish_revenge`, or `sentry_killed_revenge` is set.
+		 */
+		open val sapperKillsCollectCrits: ItemAttributeNamed<Boolean> = ItemAttributeNamed("sapper kills collect crits")
+	
+		/**
+		 * In-Game: "Alt-Fire: Extinguish teammates to gain guaranteed critical hits"
+		 * 
+		 * Weapon supports revenge crits if this, `sapper_kills_collect_crits`, or `sentry_killed_revenge` is set.
+		 */
+		open val extinguishEarnsRevengeCrits: ItemAttributeNamed<Boolean> = ItemAttributeNamed("extinguish earns revenge crits")
+	
+		/**
+		 * In-Game: "Gain 2 revenge crits for each sentry kill and 1 for each sentry assist when your sentry is destroyed."
+		 * 
+		 * Weapon supports revenge crits if this, `sapper_kills_collect_crits`, or `extinguish_revenge` is set.
+		 */
+		open val canGainRevengeCrits: ItemAttributeNamed<Boolean> = ItemAttributeNamed("mod sentry killed revenge")
+	}
+	
+	open class StatusEffectsAttributes : IBlockScoped {
+		/**
+		 * In-Game: "Ignited enemies explode"
+		 * 
+		 * Applies when *any weapon* with this attribute is in the second loadout slot of the player who covered someone in gas.  This attribute does not specifically check for the Gas Passer.  For example, if a Soldier has a rocket launcher that applies `TF_COND_GAS` and their shotgun in their secondary has this attribute, they'll still explode on ignite.
+		 * 
+		 * Only the afterburn specifically checks for the Gas Passer.
+		 */
+		open val explodeOnIgnite: ItemAttributeNamed<Boolean> = ItemAttributeNamed("explode_on_ignite")
+	}
+	
+	open class TauntingAttributes : BaseCombatWeaponAttributes.TauntingAttributes() {
+		/**
+		 * In-Game: "Alt-Fire: Applies a healing effect to all nearby teammates"
+		 * 
+		 * Makes default weapon taunt perform the Amputator radial healing effect.
+		 */
+		open val enablesAoeHeal: ItemAttributeNamed<Boolean> = ItemAttributeNamed("enables aoe heal")
+	
+		/**
+		 * If true, prevents holiday taunts from being used.
+		 */
+		open val specialTaunt: ItemAttributeNamed<Boolean> = ItemAttributeNamed("special taunt")
+	}
+	
+	open class SwapWeaponsAttributes : BaseCombatWeaponAttributes.SwapWeaponsAttributes() {
+		/**
+		 * In-Game: "When weapon is active:"
+		 * 
+		 * If true, only applies attributes when weapon is active, and unapplies them when switching off.
+		 * 
+		 * I think this also means you can't have "only active when holding weapon" and "always active" attributes on the same weapon, since the order you specify attributes in doesn't matter.
+		 */
+		open val provideOnActive: ItemAttributeNamed<Boolean> = ItemAttributeNamed("provide on active")
+	
+		/**
+		 * In-Game: "While not being healed by a medic, your weapon switch time is N% longer"
+		 * 
+		 * Multiplier applied if NOT being healed by a medic.
+		 * 
+		 * Checked on player.
+		 */
+		open val medicHealedDeployTimePenalty: ItemAttributeNamed<Number> = ItemAttributeNamed("mod medic healed deploy time penalty")
+	
+		/**
+		 * Should force switch to this item when your current weapon is unavailable?.
+		 */
+		open val forceWeaponSwitch: ItemAttributeNamed<Boolean> = ItemAttributeNamed("force weapon switch")
+	
+		/**
+		 * In-Game: "Honorbound: Once drawn sheathing deals 50 damage to yourself unless it kills."
+		 * 
+		 * Takes 50 health when holstering before it gets a kill.
+		 */
+		open val honorbound: ItemAttributeNamed<Boolean> = ItemAttributeNamed("honorbound")
+	
+		/**
+		 * If greater than 0 (like with the Thermal Thruster), takes that amount of time to holster BEFORE actually swapping weapons.
+		 */
+		open val holsterAnimTime: ItemAttributeNamed<Number> = ItemAttributeNamed("holster_anim_time")
+	
+		open val deploy: DeployAttributes = DeployAttributes()
+	
+		open class DeployAttributes : IBlockScoped {
+			/**
+			 * Bonus:
+			 * 
+			 * 	- In-Game: "N% faster weapon switch"
+			 * 
+			 * Penalty:
+			 * 
+			 * 	- In-Game: "N% longer weapon switch"
+			 */
+			open val multDeployTime: BonusPenalty<Number> = BonusPenalty(
+			    ItemAttributeNamed("deploy time decreased"),
+			    ItemAttributeNamed("deploy time increased"),
+			)
+	
+			/**
+			 * Bonus:
+			 * 
+			 * 	- In-Game: "This weapon deploys N% faster"
+			 * 
+			 * Penalty:
+			 * 
+			 * 	- In-Game: "This weapon deploys N% slower"
+			 */
+			open val multSingleWepDeployTime: BonusPenalty<Number> = BonusPenalty(
+			    ItemAttributeNamed("single wep deploy time decreased"),
+			    ItemAttributeNamed("single wep deploy time increased"),
+			)
+	
+			/**
+			 * Bonus:
+			 * 
+			 * 	- In-Game: "This weapon holsters N% faster"
+			 * 
+			 * Penalty:
+			 * 
+			 * 	- In-Game: "This weapon holsters N% slower"
+			 */
+			open val multSwitchFromWepDeployTime: BonusPenalty<Number> = BonusPenalty(
+			    ItemAttributeNamed("switch from wep deploy time decreased"),
+			    ItemAttributeNamed("single wep holster time increased"),
+			)
+		}
+	}
+	
+	open class WhenHitAttributes : BaseCombatWeaponAttributes.WhenHitAttributes() {
+		/**
+		 * Knocks back attacker when wielder receives damage.
+		 */
+		open val damageCausesAirblast: ItemAttributeNamed<Boolean> = ItemAttributeNamed("damage causes airblast")
+	}
+	
+	open class RagdollsAttributes : IBlockScoped {
+		/**
+		 * In-Game: "Killing an enemy with a critical hit will dismember your victim. Painfully."
+		 */
+		open val critKillWillGib: ItemAttributeNamed<Boolean> = ItemAttributeNamed("crit kill will gib")
+	
+		/**
+		 * If false, this weapon can only gib if it deals blast damage or over half of its damage falloff.
+		 */
+		open val critOnHardHit: ItemAttributeNamed<Boolean> = ItemAttributeNamed("crit on hard hit")
+	
+		/**
+		 * In-Game: "Backstab turns victim to ice"
+		 * 
+		 * Upon killing an enemy with a backstab, replace their ragdoll with an ice statue.
+		 */
+		open val freezeBackstabVictim: ItemAttributeNamed<Boolean> = ItemAttributeNamed("freeze backstab victim")
+	
+		/**
+		 * In-Game: "Imbued with an ancient power"
+		 * 
+		 * Saxxy/golden pan effect.
+		 */
+		open val turnToGold: ItemAttributeNamed<Boolean> = ItemAttributeNamed("turn to gold")
+	
+		/**
+		 * Flamethrower kills.
+		 */
+		open val ragdollsBecomeAsh: ItemAttributeNamed<Boolean> = ItemAttributeNamed("ragdolls become ash")
+	
+		/**
+		 * Phlogistinator kills.
+		 */
+		open val ragdollsPlasmaEffect: ItemAttributeNamed<Boolean> = ItemAttributeNamed("ragdolls plasma effect")
+	}
+	
+	open class BuffItemsAttributes : BaseCombatWeaponAttributes.BuffItemsAttributes() 
+	
+	open class CloakAttributes : BaseCombatWeaponAttributes.CloakAttributes() 
+	
+	open class DisguiseAttributes : BaseCombatWeaponAttributes.DisguiseAttributes() 
+	
+	open class HudAttributes : BaseCombatWeaponAttributes.HudAttributes() 
+	
+	open class SpyOnlyAttributes : BaseCombatWeaponAttributes.SpyOnlyAttributes() 
+	
+	object Inherited : WeaponBaseAttributes 
 }
-

@@ -1,6 +1,8 @@
 package btpos.source.vdfdsl.types.spawners
 
+import btpos.source.vdfdsl.codegen.Codegen
 import btpos.source.vdfdsl.modeling.ExtensibleSubtreeImpl
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.addField
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree_VDFRepresentable
 
@@ -9,8 +11,14 @@ class SentryGunSpawner(_subtree: IExtensibleSubtree_VDFRepresentable = Extensibl
 	override val _structIdentifier: String
 		get() = "SentryGun"
 	
-	var level: Int? by addField("Level")
+	val level by addField<Int>("Level")
 	
 	@Suppress("DEPRECATION")
 	override fun copy() = SentryGunSpawner(copyInternal())
+	
+	@Suppress("DEPRECATION")
+	companion object {
+		
+		val CODEGEN = IExtensibleSubtree.Codegen.registerCodegen<SentryGunSpawner> { Codegen.basicApplyFactory<SentryGunSpawner>() }
+	}
 }

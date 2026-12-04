@@ -2,7 +2,9 @@
 
 package btpos.source.vdfdsl.types.spawners
 
+import btpos.source.vdfdsl.codegen.Codegen
 import btpos.source.vdfdsl.modeling.ExtensibleSubtreeImpl
+import btpos.source.vdfdsl.modeling.IExtensibleSubtree
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.addField
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree.Companion.selfNamed
 import btpos.source.vdfdsl.modeling.IExtensibleSubtree_VDFRepresentable
@@ -12,9 +14,14 @@ class MobSpawner(_subtree: IExtensibleSubtree_VDFRepresentable = ExtensibleSubtr
 	override val _structIdentifier: String
 		get() = "Mob"
 	
-	var count: Int? by addField("Count")
-	var spawner: AbstractSpawner? by selfNamed()
+	val count by addField<Int>("Count")
+	
+	val spawner by selfNamed<AbstractSpawner>()
 	
 	
 	override fun copy() = MobSpawner(copyInternal())
+	
+	companion object {
+		val CODEGEN = IExtensibleSubtree.Codegen.registerCodegen<MobSpawner> { Codegen.basicApplyFactory<MobSpawner>() }
+	}
 }

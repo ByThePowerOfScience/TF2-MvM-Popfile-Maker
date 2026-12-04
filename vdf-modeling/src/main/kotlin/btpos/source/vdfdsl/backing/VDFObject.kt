@@ -14,6 +14,19 @@ sealed class VDFObject {
 	}
 	
 	abstract fun writeToVDF(writer: Appendable, indent: Int = 0)
+	
+	abstract fun <DATA, RET> accept(visitor: VDFVisitor<DATA, RET>, data: DATA): RET
+	
+	abstract fun <DATA> acceptChildren(visitor: VDFVisitor<DATA, *>, data: DATA)
+	
+	abstract fun deepCopy(parent: VDFSubtree? = null): VDFObject
+}
+
+/**
+ * Anything that isn't a VDFKeyValue.
+ */
+sealed class VDFValue : VDFObject() {
+	abstract override fun deepCopy(parent: VDFSubtree?): VDFValue
 }
 
 val VDFObject.asSubtree get() = this as? VDFSubtree
