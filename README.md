@@ -242,7 +242,7 @@ val tanksEvery30seconds = tankSubWave(health=20_000, speed=75) {
 
 First, you'll want to use [IntelliJ IDEA](https://www.jetbrains.com/idea/download/).  It's totally free, runs great even on a potato, and is by far the best IDE I've ever used for _any_ language.  It's also the main reason Kotlin is such a delight to program in.
 
-(Once you have that installed, you'll want to go to "Plugins > Installed" and disable all of their LLM bullshit, primarily Full Line Code Completion.  Even if you're one of those people who shills for AI, having something look over your shoulder and go "did you mean THIS" every time you try to write anything is the best way to lose your train of thought.)
+(Once you have that installed, you'll want to go to "Plugins > Installed" and disable all of their LLM stuff, primarily Full Line Code Completion.  Even if you love AI, having something look over your shoulder and go "did you mean THIS" every time you try to write anything is the best way to lose your train of thought.)
 
 ## Project
 
